@@ -8,12 +8,14 @@
   (at max speed: full batches back to back).
 
 It never drops a transaction: a sink retries with the same ids or raises, and then the engine stops and
-reports how far it got (resume with ``--start``). It records every response (status, decision, scores,
-service and client time, alert), the lag behind schedule, and, from the held-out labels, the frauds alerted
-and the **true** number of missed frauds (labelled frauds the service let through as ALLOW), which reports
-show beside the Horvitz-Thompson audit estimate. An optional :class:`~fraudrt.replay.oracle.Oracle` resolves
-alerts after its event-time delay. ``on_status(status, reason)`` is called on every state change and about
-once a second while running (``reason`` = ``"state"`` / ``"progress"``).
+reports how far it got (resume with ``--start``). It also stops when the server answers from another run than
+``run_id`` (someone opened a new run mid-replay), rather than spread the slice over two runs. It records every
+response (status, decision, scores, service and client time, alert), the lag behind schedule, and, from the
+held-out labels, the frauds alerted and the **true** number of missed frauds (labelled frauds the service let
+through as ALLOW), which reports show beside the Horvitz-Thompson audit estimate. An optional
+:class:`~fraudrt.replay.oracle.Oracle` resolves alerts after its event-time delay. ``on_status(status,
+reason)`` is called on every state change and about once a second while running (``reason`` = ``"state"`` /
+``"progress"``).
 
 :class:`ReplayController` is what the app's ``/v1/replay/*`` endpoints drive (``ctx.replay``): it loads the
 slice off the event loop, opens a run (``ctx.open_run(kind="replay", ...)``, unless ``fresh=False`` reuses the
@@ -121,7 +123,8 @@ class ReplayEngine:
         self.sends = 0
         self.statuses: Counter[int] = Counter()
         self.decisions: Counter[str] = Counter()
-        self.alert_kinds: Counter[str] = Counter()  # new (non-cached) alerts by kind
+        self.alert_kinds: Counter[str] = Counter()  # alerts this replay raised, by kind
+        self._counted_alerts: set[str | None] = set()
         self.alerts_total = 0
         self.n_cached = 0
         self.frauds_sent = 0
@@ -226,6 +229,11 @@ class ReplayEngine:
             raise SinkError(f"sink returned {len(results)} results for {j - i} transactions")
         self.sends += 1
         self.lags.append(lag)
+        for res in results:
+            rid = (res.body or {}).get("run_id")
+            if self.run_id is not None and rid is not None and rid != self.run_id:
+                raise SinkError(f"the server's current run changed from {self.run_id} to {rid}: another run was "
+                                "opened during this replay")
         labels = self.source.labels
         for k, res in zip(range(i, j), results):
             self.status_code[k] = res.status
@@ -250,7 +258,9 @@ class ReplayEngine:
             if alert:
                 self.alert_id[k] = alert.get("alert_id")
                 self.alert_kind[k] = alert.get("kind")
-                if not cached:
+                # a cached answer to a retry: the first attempt raised the alert but its response was lost
+                if (not cached or res.attempts > 1) and alert.get("alert_id") not in self._counted_alerts:
+                    self._counted_alerts.add(alert.get("alert_id"))
                     self.alerts_total += 1
                     self.alert_kinds[alert.get("kind")] += 1
                 if self.oracle is not None:
@@ -344,6 +354,18 @@ def replay_label(dataset: str, split: str | None, day: str | None, start: int | 
     return " ".join(parts)
 
 
+def run_mismatch(run: dict, source: ReplaySource) -> str | None:
+    """Why ``source`` must not be replayed into the existing ``run`` (a ``runs`` row), or None if it may: the run's
+    dataset drives the model <-> dataset badge, and its window is exported with every feedback row."""
+    rid = run.get("run_id")
+    if run.get("dataset") != source.dataset:
+        return f"run {rid} is declared as {run.get('dataset') or 'no dataset'}, not {source.dataset}: open a new run"
+    lo, hi, win = run.get("window_start"), run.get("window_end"), source.window
+    if win is not None and ((lo is not None and win[0] < lo) or (hi is not None and win[1] >= hi)):
+        return f"the slice lies outside the event-time window of run {rid}: open a new run"
+    return None
+
+
 def default_speed(cfg: Any, dataset: str) -> float:
     """``cfg.replay.speed_for(dataset)``, or :data:`DEFAULT_SPEED` for datasets without one."""
     try:
@@ -383,7 +405,8 @@ class ReplayController:
     ) -> dict:
         """Load the slice, open a run (unless ``fresh=False``) and start replaying in a background task.
 
-        Raises ConflictError (409) while a replay runs, ValueError (422) for a bad selection or speed and
+        Raises ConflictError (409) while a replay runs or when ``fresh=False`` and the current run carries other
+        traffic (:func:`run_mismatch`), ValueError (422) for a bad selection or speed and
         FileNotFoundError (503) when the processed data is missing."""
         from fraudrt.serving.errors import ConflictError
         from fraudrt.serving.runs import normalize_dataset
@@ -403,6 +426,9 @@ class ReplayController:
                                         label=replay_label(ds, split, day, start, limit, speed_f), day=day)
             else:
                 run = self.ctx.runs.current
+                mismatch = run_mismatch(run.to_row(), source)
+                if mismatch:
+                    raise ConflictError(mismatch)
             rcfg = self.ctx.cfg.replay
             oracle_obj = Oracle(inprocess_resolver(self.ctx), rcfg.oracle_delay_event_s) if oracle else None
             sink = InProcessSink(self.ctx, mode=self.mode, should_stop=lambda: engine.stop_requested)

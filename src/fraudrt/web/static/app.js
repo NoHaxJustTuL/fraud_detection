@@ -112,7 +112,7 @@ const Dash = (function () {
 
   /* Insert or replace an alert unless what we hold is newer (updated_at is the server's change time). */
   function upsertAlert(s, a) {
-    if (!a || !a.alert_id) return false;
+    if (!a || !a.alert_id || !sameRun(s, a)) return false; // a late REST answer about a run that was replaced
     const cur = s.alerts.get(a.alert_id);
     if (cur && (cur.updated_at || 0) > (a.updated_at || 0)) return false;
     const clean = Object.assign({}, a);
@@ -135,6 +135,9 @@ const Dash = (function () {
     s.pending.clear();
     s.errors.clear();
     s.feed = [];
+    s.txSeen = 0;
+    s.rejected = [];
+    s.rejectedTotal = 0;
     s.d2d = [];
     s.feedback = null;
   }
@@ -269,6 +272,35 @@ const Dash = (function () {
     return { items: items.slice(0, cap), total: items.length };
   }
 
+  /* What the queue tab renders. A resolution is final, so rows must not move under the analyst's pointer or focus:
+   * while ``held``, the rows already ``shown`` (alert ids) stay in place, resolved ones included, and new arrivals
+   * only count as ``waiting``. Otherwise, or when none of the shown rows is left (new run), the newest rows. */
+  function queueView(s, queue, shown, held) {
+    const { items, total } = queueList(s, queue);
+    const kept = held ? shown.filter((id) => s.alerts.has(id)) : [];
+    if (!kept.length) return { items: items, total: total, waiting: 0 };
+    const known = new Set(kept);
+    return { items: kept.map((id) => s.alerts.get(id)), total: total, waiting: items.filter((a) => !known.has(a.alert_id)).length };
+  }
+
+  /* Make ``parent``'s children exactly ``els`` without detaching nodes that stay: a detached button loses the focus
+   * and the click in progress. */
+  function syncChildren(parent, els) {
+    const keep = new Set(els);
+    for (const el of Array.from(parent.childNodes)) if (!keep.has(el)) parent.removeChild(el);
+    let cur = parent.firstChild;
+    for (const el of els) {
+      if (el === cur) cur = cur.nextSibling;
+      else parent.insertBefore(el, cur);
+    }
+  }
+
+  /* A mouse click acts only on the alert the pointer was last moved onto: if the page shifted since (a banner, a new
+   * row), another alert's button may lie under a resting pointer. Keyboard clicks (no aim) and touch always act. */
+  function clickAllowed(aim, id) {
+    return !aim || aim.id === id;
+  }
+
   /* Exact per-run queue sizes from the light index (with the optimistic overlay). */
   function queueCounts(s) {
     const out = { open: 0, audit: 0, resolved: 0 };
@@ -327,6 +359,7 @@ const Dash = (function () {
       s.errors.delete(id);
       return true;
     }
+    if (!s.alerts.has(id)) return false; // the run was reset meanwhile
     s.errors.set(id, (res && res.error) || "request failed");
     return false;
   }
@@ -397,6 +430,23 @@ const Dash = (function () {
     if (Math.abs(sec) < 3600) return (sec / 60).toFixed(1) + " min";
     return (sec / 3600).toFixed(1) + " h";
   }
+  /* Horvitz-Thompson estimate for the audits card; the server sends null until every audit is resolved. */
+  function auditEstimateText(audit) {
+    const est = audit && audit.estimate;
+    if (!est) return "";
+    if (isNum(est.estimate)) return "HT missed frauds " + fmtNum(est.estimate, 1) + " (SE " + fmtNum(est.se, 1) + ")";
+    const open = (audit.selected || 0) - (audit.resolved || 0);
+    return open > 0 ? "HT estimate pending (" + open + " audit" + (open === 1 ? "" : "s") + " open)" : "";
+  }
+  /* Identity of a failed replay, to show its error until the user's next replay action. */
+  function replayErrorKey(r) {
+    return r && r.error ? r.run_id + "|" + r.finished_at : null;
+  }
+  /* The replay panel's message: a replay's error, unless the user acted after seeing it. */
+  function replayMessage(r, msg, level, seenError) {
+    const key = replayErrorKey(r);
+    return key && key !== seenError ? { msg: "replay error: " + r.error, level: "error" } : { msg: msg, level: level };
+  }
   const STATUS_LABELS = { 400: "Bad request", 404: "Not found", 409: "Conflict", 413: "Too large", 422: "Invalid", 503: "Unavailable" };
   /* Human text for an error response ({"detail": str | [{loc, msg, type}]}). */
   function errorText(status, data) {
@@ -415,8 +465,9 @@ const Dash = (function () {
 
   return {
     ENDPOINTS, BANNER_CODES, BANNER_TITLES, TERMINAL_STATES, ACTION_TARGETS, REPLAY_ACTIVE, LIMITS,
-    SSE_HANDLERS, createStore, applyEvent, upsertAlert, effectiveState, queueOf,
+    SSE_HANDLERS, createStore, applyEvent, upsertAlert, effectiveState, queueOf, queueView, syncChildren, clickAllowed,
     queueList, queueCounts, tierCounts, quantile, d2dSummary, modelMatch, beginAction, finishAction, isNum,
+    auditEstimateText, replayErrorKey, replayMessage,
     fmtInt, fmtNum, fmtPct, fmtRisk, fmtAmount, fmtMs, fmtThr, fmtP, fmtEventTime, fmtIso, fmtClock, fmtDuration,
     errorText, stateLabel,
   };
@@ -435,6 +486,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const REPLAY_POLL_MS = 3000;
     const ui = {
       queue: "open",
+      shown: { queue: null, ids: [] }, // rows on screen
+      aim: null,           // {id, x, y}: action button the mouse was last moved onto
       detailId: null,
       detail: null,        // GET /v1/alerts/{id} body
       detailLoading: false,
@@ -443,6 +496,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       replayBusy: false,
       replayMsg: "",
       replayMsgLevel: "",
+      replaySeenError: null, // Dash.replayErrorKey of the failure the user has acted after
       modelsBusy: null,    // model id being activated
       modelsMsg: "",
     };
@@ -737,12 +791,10 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       }
 
       const audit = fb && fb.audit;
-      const est = audit && audit.estimate;
       const rp = store.replay;
       let auditSub = audit ? audit.resolved + "/" + audit.selected + " resolved" : "random sample of ALLOW traffic";
-      if (est && D.isNum(est.estimate)) {
-        auditSub += " · HT missed frauds " + D.fmtNum(est.estimate, 1) + " (SE " + D.fmtNum(est.se, 1) + ")";
-      }
+      const estText = D.auditEstimateText(audit);
+      if (estText) auditSub += " · " + estText;
       if (rp && rp.oracle && store.run && rp.run_id === store.run.run_id && D.isNum(rp.true_missed_frauds)) {
         auditSub += " · true " + rp.true_missed_frauds + " (replay labels)";
       }
@@ -772,6 +824,17 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
     /* alert queue */
     const rowCache = new Map(); // alert_id -> {key, el}
+    /* The analyst is working in the list: the pointer is over it or a control in it has the keyboard focus. */
+    function queueHeld() {
+      const list = byId("alert-list");
+      return list.matches(":hover") || Boolean(list.querySelector(":focus-visible"));
+    }
+    /* A re-rendered row keeps the focus: same control if it is still enabled, else the row's detail link. */
+    function moveFocus(from, to) {
+      const f = document.activeElement;
+      if (!f || !from.contains(f)) return null;
+      return to.querySelector('button[data-action="' + f.dataset.action + '"]:not([disabled])') || to.querySelector(".ar-tx");
+    }
     function renderQueue() {
       const counts = D.queueCounts(store);
       setText("count-open", counts.open);
@@ -784,7 +847,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         tab.tabIndex = sel ? 0 : -1;
       }
       byId("queue-panel").setAttribute("aria-labelledby", "tab-" + ui.queue);
-      const { items, total } = D.queueList(store, ui.queue);
+      const { items, total, waiting } = D.queueView(store, ui.queue, ui.shown.queue === ui.queue ? ui.shown.ids : [], queueHeld());
+      ui.shown = { queue: ui.queue, ids: items.map((a) => a.alert_id) };
+      let refocus = null;
       const seen = new Set();
       const rows = items.map((a) => {
         seen.add(a.alert_id);
@@ -795,13 +860,16 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         const hit = rowCache.get(a.alert_id);
         if (hit && hit.key === key) return hit.el;
         const el = alertRow(a, state, pend, err);
+        if (hit) refocus = refocus || moveFocus(hit.el, el);
         rowCache.set(a.alert_id, { key: key, el: el });
         return el;
       });
       for (const id of rowCache.keys()) if (!seen.has(id)) rowCache.delete(id);
-      byId("alert-list").replaceChildren(...rows);
+      D.syncChildren(byId("alert-list"), rows);
+      if (refocus) refocus.focus({ preventScroll: true });
+      setText("queue-held", waiting ? waiting + " new · held while you are in the list" : "");
       byId("queue-empty").hidden = rows.length > 0;
-      setText("queue-more", total > items.length ? "Showing the newest " + items.length + " of " + total + " alerts." : "");
+      setText("queue-more", total > D.LIMITS.queueRows ? "Showing the newest " + D.LIMITS.queueRows + " of " + total + " alerts." : "");
       document.body.dataset.alerts = String(store.alerts.size);
     }
 
@@ -1091,15 +1159,10 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       byId("rp-btn-speed").disabled = !avail || busy || !active;
       for (const el of replayInputs()) el.disabled = !avail || active;
       byId("rp-speed").disabled = !avail;
-      let msg = ui.replayMsg;
-      let level = ui.replayMsgLevel;
+      let { msg, level } = D.replayMessage(r, ui.replayMsg, ui.replayMsgLevel, ui.replaySeenError);
       if (!avail && !msg) {
         msg = "Replay is unavailable on this server (503 \"replay unavailable\"). Drive traffic with the `fraudrt replay` CLI instead.";
         level = "warn";
-      }
-      if (r && r.error && !busy) {
-        msg = "replay error: " + r.error;
-        level = "error";
       }
       const m = byId("replay-msg");
       m.dataset.level = level || "";
@@ -1111,7 +1174,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       byId("rp-progress").style.width = sent != null && total ? Math.min(100, (100 * sent) / total).toFixed(1) + "%" : "0%";
       setText("rp-cur-speed", r ? (r.max_speed ? "max" : D.isNum(r.speed) ? r.speed + "×" : "—") : "—");
       setText("rp-lag", r && D.isNum(r.lag_s) ? D.fmtDuration(r.lag_s) + (D.isNum(r.max_lag_s) && r.max_lag_s > 0 ? " (max " + D.fmtDuration(r.max_lag_s) + ")" : "") : "—");
-      setText("rp-event-time", r ? D.fmtEventTime(r.event_time) : "—");
+      setText("rp-event-time", r ? D.fmtEventTime(r.event_time) + (r.gaps_skipped ? " · " + r.gaps_skipped + " idle gaps skipped" : "") : "—");
       setText("rp-alerts", r && D.isNum(r.alerts) ? D.fmtInt(r.alerts) + (D.isNum(r.frauds_sent) && r.frauds_sent > 0
         ? " · known frauds alerted " + D.fmtInt(r.frauds_alerted) + "/" + D.fmtInt(r.frauds_sent) : "") : "—");
       setText("rp-oracle-info", r ? (r.oracle ? "on · " + D.fmtInt(r.oracle_resolved || 0) + " resolved" +
@@ -1166,7 +1229,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         byId("detail-fields").replaceChildren();
         byId("detail-reasons").replaceChildren();
         byId("detail-events").replaceChildren();
-        byId("detail-actions").replaceChildren();
+        renderDetailActions("", []);
         setText("detail-reason-text", "");
         setText("detail-error", "");
         return;
@@ -1198,8 +1261,15 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         : [h("li", { class: "muted small" }, ui.detailLoading ? "loading…" : "no history loaded")]));
       const pend = store.pending.get(id);
       const btns = actionButtons(a, state, pend, "detail");
-      byId("detail-actions").replaceChildren(...(btns ? [btns] : [h("span", { class: "muted small" }, "Resolved: " + D.stateLabel(state))]));
+      renderDetailActions([id, state, Boolean(pend)].join("|"), btns ? [btns] : [h("span", { class: "muted small" }, "Resolved: " + D.stateLabel(state))]);
       setText("detail-error", store.errors.get(id) || "");
+    }
+    /* Updates of other alerts must not replace the buttons (a click in progress would be lost). */
+    function renderDetailActions(key, els) {
+      const box = byId("detail-actions");
+      if (box.dataset.key === key) return;
+      box.dataset.key = key;
+      box.replaceChildren(...els);
     }
 
     function renderFooter() {
@@ -1464,6 +1534,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       return v;
     }
     async function replayAction(key, bodyFn, okMsg) {
+      ui.replaySeenError = D.replayErrorKey(store.replay);
       let body;
       try {
         body = bodyFn ? bodyFn() : {};
@@ -1551,13 +1622,24 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
         });
       }
 
-      byId("alert-list").addEventListener("click", (e) => {
+      const list = byId("alert-list");
+      list.addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-action]");
         if (!btn) return;
         const id = btn.dataset.id;
         if (btn.dataset.action === "detail") openDetail(id, btn);
-        else doAction(id, btn.dataset.action, null);
+        else if (D.clickAllowed(e.detail ? ui.aim : null, id)) doAction(id, btn.dataset.action, null);
+        else toast("The list moved under the pointer: nothing was changed. Point at the alert again.", "warn");
       });
+      document.addEventListener("pointermove", (e) => {
+        if (ui.aim && e.pointerType === "mouse" && ui.aim.x === e.clientX && ui.aim.y === e.clientY) return; // the page moved, not the mouse
+        const btn = e.target instanceof Element ? e.target.closest("#alert-list button[data-action]") : null;
+        ui.aim = e.pointerType === "mouse" ? { id: btn ? btn.dataset.id : null, x: e.clientX, y: e.clientY } : null;
+      }, { passive: true });
+      // after the user scrolls, what lies under a resting mouse is what they see: no aim until it moves again
+      document.addEventListener("wheel", () => (ui.aim = null), { passive: true });
+      // leaving the list releases the held rows (queueHeld)
+      for (const ev of ["pointerleave", "focusout"]) list.addEventListener(ev, () => markDirty(["queue"]));
       byId("detail-actions").addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-action]");
         if (btn) doAction(btn.dataset.id, btn.dataset.action, byId("detail-note").value.trim() || null);

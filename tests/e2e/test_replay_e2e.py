@@ -169,6 +169,8 @@ def test_cli_replay_and_report_run(server, e2e_cfg: Config, tmp_path: Path, caps
     out = capsys.readouterr().out
     assert rc == 0, out
     assert "finished: sent 150/150" in out and "{'200': 150}" in out
+    run = server.app.state.ctx.runs.current
+    assert (run.window_start, run.window_end) == (1769385600.0, 1769472000.0)  # --day, not the whole split
     rc = main(["replay", "--dataset", "zenodo_v7", "--day", DAY, "--limit", "150", "--speed", "max",
                "--url", server.url, "--run", "current"])
     out = capsys.readouterr().out
@@ -192,6 +194,7 @@ def test_record_run_small_slice(e2e_cfg: Config, tmp_path: Path):
     c = rep["counts"]
     assert c["sent"] == c["total"] == c["scored_tx_rows"] == 400 and c["writer_flushed"]
     assert rep["parity"]["bit_exact"] and rep["parity"]["n"] == 800  # single + batch pass
+    assert rep["latency"]["server_http_ms"]["n_percentiles"] == rep["latency"]["server_http_ms"]["n"]
     assert rep["latency"]["service_time_ms"]["n"] == 400 and rep["latency"]["server_http_ms"]["n"] >= 400
     assert rep["batch_pass"]["sent"] == 400 and rep["batch_pass"]["scored_tx_rows"] == 400
     assert rep["oracle"]["resolved"] == sum(rep["alerts_by_kind"].values())

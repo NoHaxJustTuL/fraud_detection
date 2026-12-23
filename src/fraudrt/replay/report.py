@@ -7,7 +7,8 @@
 * :func:`offline_parity`: recompute every ``scored_tx`` row of a run DB offline with the same artifact
   (``build_features`` -> ``booster.predict(raw_score=True, num_threads=1)`` -> vectorized Platt -> policy with
   the OOD guard) and compare with what the service logged: max |diff| of raw score and risk (must be 0) and
-  decision / model-decision / OOD-flag agreement.
+  decision / model-decision / OOD-flag agreement. :func:`parity_problems` turns that into a verdict that also
+  requires the reported runs to be there in full.
 * :func:`alerts_per_event_hour`: alerts by kind and traffic per UTC event-hour of a run.
 * Notebook 04 helpers over a run DB: :func:`run_rows`, :func:`run_alerts`, :func:`service_time_by_work`,
   :func:`throughput_timeline`, :func:`hourly_expected` (alerts and audits per event-hour vs their expectation),
@@ -177,15 +178,43 @@ def offline_parity(db_path: str | Path, cfg: Config, run_ids: list[str] | None =
     return {
         "method": "offline: build_features -> booster.predict(raw_score=True, num_threads=1) -> Platt (vectorized) "
                   "-> policy with the OOD guard, same artifact as the service (scored_tx.model_id)",
-        "db": str(db_path),
+        "db": cfg.rel(db_path),
         "n": n_all,
         "missing_in_dataset": sum(r["missing_in_dataset"] for r in per_run.values()),
         "max_abs_diff_raw_score": max((r["max_abs_diff_raw_score"] for r in per_run.values()), default=None),
         "max_abs_diff_risk": max((r["max_abs_diff_risk"] for r in per_run.values()), default=None),
         "bit_exact": bool(per_run) and all(r["bit_exact"] for r in per_run.values()),
         "decision_agreement": agree / n_all if n_all else None,
+        "model_decision_agreement": sum(r["model_decision_agree"] for r in per_run.values()) / n_all if n_all else None,
+        "ood_flags_agreement": sum(r["ood_flags_agree"] for r in per_run.values()) / n_all if n_all else None,
         "runs": per_run,
     }
+
+
+def recorded_rows(run: dict) -> dict[str, int]:
+    """``{run_id: scored_tx rows}`` that a run JSON says its DB holds (the single-request and the batch pass)."""
+    batch = run.get("batch_pass") or {}
+    passes = [(run.get("run_id"), run.get("counts") or {}), (batch.get("run_id"), batch)]
+    return {rid: int(p["scored_tx_rows"]) for rid, p in passes if rid and p.get("scored_tx_rows") is not None}
+
+
+def parity_problems(parity: dict, expected: dict[str, int] | None = None) -> list[str]:
+    """Why an :func:`offline_parity` result is not a pass (empty: it is). ``expected`` (:func:`recorded_rows`) are
+    the runs that must have been compared, each with its full row count."""
+    out = [] if parity["n"] else ["no rows compared"]
+    for rid, r in parity["runs"].items():
+        if r["missing_in_dataset"]:
+            out.append(f"run {rid}: {r['missing_in_dataset']} rows not in the dataset")
+        if not r["bit_exact"]:
+            out.append(f"run {rid}: scores are not bit exact")
+        for key in ("decision_agreement", "model_decision_agreement", "ood_flags_agreement"):
+            if r[key] != 1.0:
+                out.append(f"run {rid}: {key} {r[key]}")
+    for rid, n in (expected or {}).items():
+        got = parity["runs"].get(rid, {}).get("n", 0)
+        if got != n:
+            out.append(f"run {rid}: {got} of its {n} recorded rows compared")
+    return out
 
 
 def _empty_parity(run_id: str, dataset: str, model_id: str) -> dict:
@@ -219,6 +248,8 @@ def latency_comparison(run: dict, logged: dict) -> list[dict]:
         ("decision_to_sse_ms", "decision -> SSE receipt (alert events)"),
     ):
         d = lat.get(key) or {}
+        if d.get("n") and d.get("n_percentiles", d["n"]) < d["n"]:  # the monitor keeps its last latency_samples only
+            name += f", percentiles over the last {d['n_percentiles']:,}"
         rows.append({"metric": name, "n": d.get("n"), "mean": d.get("mean"), "p50": d.get("p50"),
                      "p95": d.get("p95"), "p99": d.get("p99"), "max": d.get("max")})
     rows.append({"metric": logged.get("label", LOGGED_LABEL), "n": logged.get("n"), "mean": logged.get("mean"),

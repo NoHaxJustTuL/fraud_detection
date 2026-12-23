@@ -134,6 +134,12 @@ def test_replay_stop_slice_and_resend(replay_app, synthetic_frame):
         assert len(ctx.alerts.list_alerts(run_id=run_id, limit=5000)) == n_alerts
         assert len([x for x in writer.rows("scored_tx") if x["run_id"] == run_id]) == stopped["sent"]
 
+        # a run declared for other traffic is not continued: badge and feedback windows would be wrong
+        other = c.post("/v1/runs", json={"kind": "manual", "dataset": "ulb", "split": "test"}).json()["run_id"]
+        r = c.post("/v1/replay/start", json={"dataset": "synthetic", "limit": 10, "fresh": False})
+        assert r.status_code == 409 and other in r.json()["detail"] and ctx.runs.current.run_id == other
+        assert c.get("/v1/replay/status").json()["run_id"] == run_id  # nothing started
+
         # bad selections are 422, an unknown dataset too
         assert c.post("/v1/replay/start", json={"dataset": "synthetic", "start": 10_000}).status_code == 422
         assert c.post("/v1/replay/start", json={"dataset": "synthetic", "day": "2020-01-01"}).status_code == 422

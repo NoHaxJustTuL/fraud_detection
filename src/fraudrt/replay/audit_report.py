@@ -676,6 +676,8 @@ def audit_analysis(cfg: Any, *, datasets: Sequence[str] = DATASETS, base_rates: 
         "ok": all(c.get("ok") for c in checks.values()),
         "figures": [],
     }
+    for r in results.values():
+        r["run_db"] = cfg.rel(r["run_db"]) if r["run_db"] else None
     if figures:
         fig_dir = Path(cfg.paths.figures)
         doc["figures"] = [str(plot_power(fig_dir / "realtime_audit_power.png", doc["power_table"]))]
@@ -683,6 +685,7 @@ def audit_analysis(cfg: Any, *, datasets: Sequence[str] = DATASETS, base_rates: 
         if sim_ds:
             doc["figures"].append(str(plot_simulation(fig_dir / "realtime_audit_simulation.png",
                                                       results[sim_ds]["simulation"], results[sim_ds]["recorded_runs"])))
+        doc["figures"] = [cfg.rel(f) for f in doc["figures"]]
     doc["seconds"] = time.perf_counter() - t0
     return doc
 

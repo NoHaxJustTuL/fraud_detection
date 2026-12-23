@@ -42,7 +42,7 @@ def ulb_test_traffic(project_config) -> AR.AllowTraffic:
     return AR.traffic_from_frame(art, load_processed("ulb", project_config, split="test"), project_config.audit, split="test")
 
 
-def test_document_keys(audit_doc):
+def test_document_keys(audit_doc, project_config):
     for key in ("kind", "method", "base_rate_grid", "datasets", "power_table", "honest_scope", "planning_check", "ok", "figures"):
         assert key in audit_doc, key
     assert audit_doc["kind"] == "audit-sampling" and audit_doc["ok"] is True
@@ -51,7 +51,7 @@ def test_document_keys(audit_doc):
     assert all(c["ok"] for c in audit_doc["planning_check"].values()), \
         [k for k, c in audit_doc["planning_check"].items() if not c["ok"]]
     for fig in audit_doc["figures"]:
-        assert Path(fig).is_file(), fig
+        assert project_config.resolve(fig).is_file(), fig
     for ds, r in audit_doc["datasets"].items():
         for key in ("model_id", "sampler", "workload", "planning_check", "explanation", "power_table", "simulation",
                     "recorded_runs"):
@@ -154,7 +154,7 @@ def test_notebook_04_was_executed_without_errors():
     assert "ip_address" not in text and '"v14":' not in text  # no raw payloads
 
 
-def test_audit_figures_exist(audit_doc):
+def test_audit_figures_exist(audit_doc, project_config):
     names = {Path(f).name for f in audit_doc["figures"]}
     assert {"realtime_audit_power.png", "realtime_audit_simulation.png"} <= names
-    assert np.all([Path(f).stat().st_size > 10_000 for f in audit_doc["figures"]])
+    assert np.all([project_config.resolve(f).stat().st_size > 10_000 for f in audit_doc["figures"]])
