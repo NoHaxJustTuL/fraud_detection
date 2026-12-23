@@ -250,6 +250,55 @@ def test_evaluate_on_frozen_artifact(tiny_trained, synthetic_frame, tmp_path):
     assert all((tmp_path / "fig" / f"model_synthetic_{n}.png").is_file() for n in ("pr", "reliability"))
 
 
+def test_reasons_are_quantiles_of_legit_training_rows_only(tiny_trained, synthetic_frame):
+    from fraudrt.explain import REASON_LEVELS
+    from fraudrt.features import raw_matrix
+    from fraudrt.modeling.artifact import reason_reference
+
+    df = synthetic_frame
+    legit = raw_matrix(df[(df["split"] == "train") & (df["label"] == 0)])
+    assert tiny_trained[0].metadata["reasons"] == reason_reference(legit, REASON_LEVELS)
+
+
+def test_evaluate_escalates_ood_rows(tiny_trained, synthetic_frame):
+    from fraudrt.modeling.evaluate import evaluate_artifact
+
+    art = load_artifact("synthetic-latest", tiny_trained[1])
+    df = synthetic_frame.copy()
+    te = df.index[df["split"] == "test"]
+    row = te[np.argmin(lgbm.predict_raw(art.booster, build_features(df.loc[te])))]
+    kw = dict(B=5, shap=False, unsupervised=False)
+    before = evaluate_artifact(art, df, **kw)["policy"]["metrics"]
+    df.loc[row, ["v20", "v21", "v22"]] = 0.0  # ZERO_PADDED; the model alone still says ALLOW
+    after = evaluate_artifact(art, df, **kw)["policy"]["metrics"]
+    assert after["ood_only_alerts"] == before["ood_only_alerts"] + 1
+    assert after["review"]["n"] == before["review"]["n"] + 1 and after["alerts"] == before["alerts"] + 1
+
+
+def test_incumbent_agreement_counts():
+    import pandas as pd
+
+    from fraudrt.modeling.evaluate import incumbent_agreement
+
+    df = pd.DataFrame({"label": [1, 1, 1, 0, 0, 0, 0], "meta_recommendation": ["BLOCK"] * 2 + ["ALLOW"] + ["BLOCK"]
+                       + ["ALLOW"] * 3, "meta_fraud_probability": [0.9, 0.8, 0.1, 0.7, 0.3, 0.2, 0.0]})
+    inc = incumbent_agreement(df)
+    assert (inc["block_tp"], inc["block_fp"], inc["block_fn"], inc["block_tn"]) == (2, 1, 1, 3)
+    assert incumbent_agreement(df[["label"]]) is None
+
+
+def test_reports_store_paths_relative_to_the_project_root(tmp_path):
+    from fraudrt.commands.modeling import _write_report
+    from fraudrt.config import Config
+
+    cfg = Config(root=tmp_path)
+    fig = tmp_path / "reports" / "figures" / "a.png"
+    _write_report(cfg, {"artifact": str(tmp_path / "models" / "m"), "figures": [str(fig)]}, tmp_path / "r.json")
+    stored = json.loads((tmp_path / "r.json").read_text())
+    assert stored == {"artifact": "models/m", "figures": ["reports/figures/a.png"]}
+    assert cfg.resolve(stored["figures"][0]) == fig
+
+
 def test_cli_registers_train_and_evaluate():
     from fraudrt.cli import build_parser
 

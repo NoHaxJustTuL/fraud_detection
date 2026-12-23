@@ -80,6 +80,7 @@ def fit_logreg_grid(X_tr: np.ndarray, y_tr: np.ndarray, X_va: np.ndarray, y_va: 
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import average_precision_score
     from sklearn.preprocessing import StandardScaler
+    from threadpoolctl import threadpool_limits  # a scikit-learn dependency
 
     scaler = StandardScaler().fit(np.asarray(X_tr, dtype=np.float64))
     Z_tr = scaler.transform(X_tr)
@@ -89,7 +90,8 @@ def fit_logreg_grid(X_tr: np.ndarray, y_tr: np.ndarray, X_va: np.ndarray, y_va: 
     grid: list[dict] = []
     best: tuple[float, Any, float, str | None] | None = None
     for C, cw in itertools.product(C_GRID, CLASS_WEIGHTS):
-        with warnings.catch_warnings(record=True) as caught:
+        # one BLAS thread: threaded sums differ in the last bits, so the fit would depend on the thread count
+        with warnings.catch_warnings(record=True) as caught, threadpool_limits(limits=1, user_api="blas"):
             warnings.simplefilter("always", ConvergenceWarning)
             lr = LogisticRegression(C=C, class_weight=cw, max_iter=MAX_ITER).fit(Z_tr, y_tr)
         ap = float(average_precision_score(y_va, lr.decision_function(Z_va)))

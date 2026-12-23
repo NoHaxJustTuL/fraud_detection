@@ -88,8 +88,9 @@ LIMITATIONS: dict[str, list[str]] = {
     "zenodo_v7": [
         "Zenodo is (near-)perfectly separable (single features reach AUC 1.000): its metrics are not "
         "evidence of model quality and cannot tell models apart.",
-        "Zenodo labels are biased: only the incumbent's BLOCKs were reviewed, so labels on ALLOW rows are "
-        "largely unverified; REVIEW alerts on rows labelled legit may be unlabelled frauds or false alarms.",
+        "Zenodo labels are biased: the dataset README says only the incumbent's BLOCKs were reviewed (11 ALLOW "
+        "rows labelled fraud contradict it: audit claim C08), so labels on ALLOW rows are largely unverified; "
+        "REVIEW alerts on rows labelled legit may be unlabelled frauds or false alarms.",
         "The data shows properties inconsistent with production PCA features (see the audit); we do not claim "
         "to know how it was produced.",
     ],
@@ -111,8 +112,8 @@ def load_baseline(path: Path):
 def incumbent_agreement(test: Any) -> dict | None:
     """Zenodo: the incumbent's logged recommendation/probability vs the logged labels on test.
 
-    Framed as agreement with logged labels, NOT a model comparison: the labels came from reviewing the
-    incumbent's BLOCKs, so they are biased towards it.
+    Framed as agreement with logged labels, NOT a model comparison: by the dataset README the labels came from
+    reviewing the incumbent's BLOCKs (audit claim C08 finds exceptions), so they are biased towards it.
     """
     if "meta_recommendation" not in test.columns or "meta_fraud_probability" not in test.columns:
         return None
@@ -122,8 +123,9 @@ def incumbent_agreement(test: Any) -> dict | None:
     fn, tn = int((~block & (y == 1)).sum()), int((~block & (y == 0)).sum())
     prob = test["meta_fraud_probability"].to_numpy(dtype=np.float64)
     return {
-        "framing": "agreement with logged labels, not a model comparison: the labels came from reviewing the "
-                   "incumbent's BLOCKs, so they are biased towards the incumbent",
+        "framing": "agreement with logged labels, not a model comparison: the dataset README says the labels came "
+                   "from reviewing the incumbent's BLOCKs (audit claim C08 finds 11 exceptions), so they are biased "
+                   "towards the incumbent",
         "block_tp": tp, "block_fp": fp, "block_fn": fn, "block_tn": tn,
         "block_precision": tp / (tp + fp) if tp + fp else None,
         "recall_known_frauds": tp / (tp + fn) if tp + fn else None,

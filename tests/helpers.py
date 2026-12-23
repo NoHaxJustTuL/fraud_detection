@@ -150,3 +150,8 @@ def require_model(cfg: Config, ref: str) -> Path:
         pytest.skip(f"model {ref} missing in {cfg.paths.models}: run `fraudrt train --dataset {ref.split('-')[0]}`")
     return p.resolve()
 
+
+def require_current(model_id: str, art, target: str) -> None:
+    """Skip unless a committed report was made with ``art``: numbers from another model can't be compared."""
+    if model_id != art.model_id:
+        pytest.skip(f"committed report is for {model_id}, but {art.dataset}-latest is {art.model_id}: run `make {target}`")

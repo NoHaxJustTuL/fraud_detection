@@ -70,19 +70,30 @@ def _check_ulb(df: pd.DataFrame) -> None:
         raise ValueError(f"ULB content check failed: {len(df)} rows / {int(df['Class'].sum())} frauds")
 
 
+def ulb_raw_path(raw_dir: str | Path) -> Path:
+    """The ULB file to read: the CSV if its md5 verifies, else the ARFF fallback."""
+    csv = Path(raw_dir) / "ulb_creditcard.csv"
+    arff = Path(raw_dir) / sources.ULB_ARFF_FALLBACK.name
+    ok, msg = sources.verify(csv, sources.SOURCES[csv.name])
+    if ok:
+        return csv
+    if sources.verify(arff, sources.ULB_ARFF_FALLBACK)[0]:
+        log.warning("%s: %s; reading the ARFF fallback", csv, msg)
+        return arff
+    if not csv.is_file():
+        raise FileNotFoundError(f"ULB data not found in {raw_dir}; run `fraudrt data download`")
+    raise sources.VerificationError(f"{csv}: {msg}; run `fraudrt data download`")
+
+
 def read_ulb_raw(raw_dir: str | Path) -> pd.DataFrame:
-    raw = Path(raw_dir)
-    csv = raw / "ulb_creditcard.csv"
-    if csv.is_file():
-        df = pd.read_csv(csv)
-        if tuple(df.columns) != ULB_CSV_COLS:
-            raise ValueError(f"unexpected ULB columns {tuple(df.columns)}")
-        _check_ulb(df)
-        return df
-    arff = raw / sources.ULB_ARFF_FALLBACK.name
-    if arff.is_file():
-        return read_ulb_arff(arff)
-    raise FileNotFoundError(f"ULB data not found in {raw}; run `fraudrt data download`")
+    path = ulb_raw_path(raw_dir)
+    if path.name == sources.ULB_ARFF_FALLBACK.name:
+        return read_ulb_arff(path)
+    df = pd.read_csv(path)
+    if tuple(df.columns) != ULB_CSV_COLS:
+        raise ValueError(f"unexpected ULB columns {tuple(df.columns)}")
+    _check_ulb(df)
+    return df
 
 
 def load_raw_ulb(raw_dir: str | Path) -> pd.DataFrame:
@@ -108,7 +119,7 @@ def read_zenodo_raw(raw_dir: str | Path, version: str = "v7") -> pd.DataFrame:
     path = Path(raw_dir) / f"zenodo_{version}.csv"
     if not path.is_file():
         raise FileNotFoundError(f"{path} not found; run `fraudrt data download`")
-    return pd.read_csv(path)
+    return pd.read_csv(sources.require(path, sources.SOURCES[path.name]))
 
 
 def _zenodo_canonical(src: pd.DataFrame) -> pd.DataFrame:
@@ -219,6 +230,9 @@ def load_processed(
 
 
 def raw_md5s(raw_dir: str | Path) -> dict[str, str]:
-    """md5 of the raw source files that exist (recorded in model metadata)."""
+    """md5 of the raw source files that exist (recorded in model metadata); for ULB, of the file that is read."""
     raw = Path(raw_dir)
-    return {name: sources.md5_file(raw / name) for name in sources.SOURCES if (raw / name).is_file()}
+    paths = [raw / name for name in sources.SOURCES if (raw / name).is_file()]
+    if (raw / sources.ULB_ARFF_FALLBACK.name).is_file():
+        paths = [p for p in paths if p.name != "ulb_creditcard.csv"] + [ulb_raw_path(raw)]
+    return {p.name: sources.md5_file(p) for p in paths}

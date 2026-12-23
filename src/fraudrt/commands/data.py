@@ -42,9 +42,14 @@ def cmd_download(args: argparse.Namespace, cfg: Config) -> int:
 def cmd_prepare(args: argparse.Namespace, cfg: Config) -> int:
     from fraudrt.config import canonical_dataset
     from fraudrt.data import fixtures, loaders
+    from fraudrt.data.sources import VerificationError
 
     datasets = tuple(canonical_dataset(d) for d in (args.dataset or ["ulb", "zenodo_v7"]))
-    manifest = loaders.prepare(cfg, datasets)
+    try:
+        manifest = loaders.prepare(cfg, datasets)
+    except (FileNotFoundError, VerificationError) as exc:
+        print(f"data prepare: {exc}")
+        return 1
     for ds, m in manifest.items():
         parts = ", ".join(f"{k} {v['rows']:,}/{v['frauds']}" for k, v in m["splits"].items())
         print(f"{ds:10s} {m['rows']:,} rows / {m['frauds']} frauds  ({parts})  -> {m['file']}")
@@ -69,8 +74,11 @@ def cmd_info(args: argparse.Namespace, cfg: Config) -> int:
             info["processed"][ds] = {"present": False}
             continue
         got = {k: (v["rows"], v["frauds"]) for k, v in m["splits"].items()}
+        path = Path(cfg.paths.processed) / m["file"]
+        present = path.is_file()
         info["processed"][ds] = {
-            "present": (Path(cfg.paths.processed) / m["file"]).is_file(),
+            "present": present,
+            "md5_ok": present and sources.md5_file(path) == m["md5"],
             "splits": m["splits"],
             "matches_expected": all(tuple(got.get(k, ())) == tuple(v) for k, v in want.items()),
         }
@@ -86,7 +94,9 @@ def cmd_info(args: argparse.Namespace, cfg: Config) -> int:
                 print(f"  --   {ds:10s} not prepared")
                 continue
             parts = "  ".join(f"{k}: {v['rows']:,} / {v['frauds']}" for k, v in r["splits"].items())
-            print(f"  {'OK ' if r['matches_expected'] else 'BAD'}  {ds:10s} {parts}")
+            bad = "" if r["md5_ok"] else "  (md5 differs from manifest.json; run `fraudrt data prepare`)"
+            print(f"  {'OK ' if r['matches_expected'] and r['md5_ok'] else 'BAD'}  {ds:10s} {parts}{bad}")
     raw_ok = all(r["ok"] for r in info["raw"].values())
-    proc_ok = all(r.get("present") and r.get("matches_expected") for r in info["processed"].values())
+    proc_ok = all(r.get("present") and r.get("md5_ok") and r.get("matches_expected")
+                  for r in info["processed"].values())
     return 0 if raw_ok and proc_ok else 1

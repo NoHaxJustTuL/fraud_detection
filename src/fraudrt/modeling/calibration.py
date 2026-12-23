@@ -38,11 +38,13 @@ class Platt:
 
 def fit_platt(raw_val: np.ndarray, y_val: np.ndarray) -> Platt:
     from sklearn.linear_model import LogisticRegression
+    from threadpoolctl import threadpool_limits  # a scikit-learn dependency
 
     x = np.asarray(raw_val, dtype=np.float64).reshape(-1, 1)
     y = np.asarray(y_val).astype(int)
     lr = LogisticRegression(C=1.0, max_iter=1000)
-    lr.fit(x, y)
+    with threadpool_limits(limits=1, user_api="blas"):  # threaded BLAS sums differ in the last bits
+        lr.fit(x, y)
     return Platt(a=float(lr.coef_[0, 0]), b=float(lr.intercept_[0]))
 
 

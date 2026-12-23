@@ -108,6 +108,18 @@ def verify(path: str | Path, src: Source) -> tuple[bool, str]:
     return True, "OK"
 
 
+class VerificationError(ValueError):
+    """A raw file whose size or md5 differs from the pinned source."""
+
+
+def require(path: str | Path, src: Source) -> Path:
+    """``path`` if it verifies against ``src``, else :class:`VerificationError`."""
+    ok, msg = verify(path, src)
+    if not ok:
+        raise VerificationError(f"{path}: {msg}; run `fraudrt data download`")
+    return Path(path)
+
+
 def _fetch(url: str, dest: Path, timeout: float = 60.0) -> None:
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=timeout) as resp, open(dest, "wb") as out:
@@ -168,6 +180,7 @@ def download_all(raw_dir: str | Path, *, force: bool = False, names: list[str] |
 def verify_all(raw_dir: str | Path) -> dict[str, tuple[bool, str]]:
     raw = Path(raw_dir)
     out = {name: verify(raw / name, src) for name, src in SOURCES.items()}
-    if not out["ulb_creditcard.csv"][0] and (raw / ULB_ARFF_FALLBACK.name).is_file():
-        out["ulb_creditcard.csv"] = (True, "using OpenML ARFF fallback (content-checked at load)")
+    ok, msg = out["ulb_creditcard.csv"]
+    if not ok and verify(raw / ULB_ARFF_FALLBACK.name, ULB_ARFF_FALLBACK)[0]:
+        out["ulb_creditcard.csv"] = (True, f"CSV {msg}: using OpenML ARFF fallback (content-checked at load)")
     return out

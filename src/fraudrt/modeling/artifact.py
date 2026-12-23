@@ -56,6 +56,7 @@ from typing import Any, Mapping
 
 import numpy as np
 
+from fraudrt.explain import REASON_LEVELS
 from fraudrt.features import FEATURE_ORDER, RAW_INPUTS
 
 log = logging.getLogger(__name__)
@@ -64,9 +65,6 @@ ARTIFACT_VERSION = 1
 INPUT_BOUNDS = {"amount": [0.0, 1e7], "v_abs_max": 1000.0, "event_time": [946_684_800.0, 4_102_444_800.0]}
 OOD_MARGIN = 0.25
 ZERO_PADDED_MIN = 3
-REASON_LEVELS: tuple[float, ...] = (
-    0.0, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.975, 0.99, 0.995, 0.999, 1.0,
-)
 
 
 def clean_json(obj: Any) -> Any:

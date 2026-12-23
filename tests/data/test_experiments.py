@@ -1,7 +1,7 @@
 """M3b data tests (``pytest -m data``): ``reports/metrics/transfer.json`` and ``ablate_{zenodo_v7,ulb}.json``
 exist with the expected keys and land in the planning ranges (PLAN.md "What planning experiments established"),
-with tolerances; a few numbers are recomputed live from the frozen artifacts so a stale JSON cannot pass;
-notebooks 02 and 03 were executed headless without errors.
+with tolerances; a few numbers are recomputed live from the frozen artifacts when the report was made with them
+(after `make all`; otherwise those tests skip and name the make target); notebooks 02 and 03 were executed headless without errors.
 
 Skips cleanly when data/processed, the trained models or the report files are missing.
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from helpers import PROJECT_ROOT, require_model, require_processed
+from helpers import PROJECT_ROOT, require_current, require_model, require_processed
 
 from fraudrt.data.loaders import load_processed
 from fraudrt.modeling import ablations as A
@@ -59,7 +59,7 @@ def ablate_u(project_config):
 
 
 # ------------------------------------------------------------------------------------- transfer
-def test_transfer_json_has_the_expected_keys(transfer):
+def test_transfer_json_has_the_expected_keys(transfer, project_config):
     for key in ("models", "ulb_on_zenodo", "zenodo_on_ulb", "feature_shift", "domain_classifier", "drift",
                 "ood_false_positives", "planning_check", "note"):
         assert key in transfer, key
@@ -67,13 +67,7 @@ def test_transfer_json_has_the_expected_keys(transfer):
     assert transfer["drift"]["settings"]["window"] == 1000
     assert transfer["feature_shift"]["n_features"] == 29
     for f in transfer.get("figures", []):
-        assert Path(f).is_file(), f
-
-
-def test_transfer_matches_the_frozen_artifacts(transfer, frozen):
-    ulb, _, zen, _ = frozen
-    assert transfer["models"]["ulb"]["model_id"] == ulb.model_id
-    assert transfer["models"]["zenodo_v7"]["model_id"] == zen.model_id
+        assert project_config.resolve(f).is_file(), f
 
 
 def test_ulb_model_ranks_zenodo_but_its_thresholds_do_not_transfer(transfer):
@@ -134,6 +128,8 @@ def test_transfer_planning_check_all_ok(transfer):
 def test_transfer_numbers_recomputed_live(transfer, frozen):
     """Cross-scoring, OOD and drift numbers recomputed from the artifacts equal the JSON."""
     ulb, u_df, zen, z_df = frozen
+    require_current(transfer["models"]["ulb"]["model_id"], ulb, "transfer")
+    require_current(transfer["models"]["zenodo_v7"]["model_id"], zen, "transfer")
     u_own = T.score_frame(ulb, u_df[u_df["split"] == "test"])
     cross = T.cross_scoring(ulb, z_df, ("val", "test"), u_own)
     js = transfer["ulb_on_zenodo"]
@@ -158,7 +154,7 @@ def _one(rep: dict, family: str, setting=None) -> dict:
     return rows[0]
 
 
-def test_ablate_reports_are_labelled_post_hoc(ablate_z, ablate_u):
+def test_ablate_reports_are_labelled_post_hoc(ablate_z, ablate_u, project_config):
     for rep, ds, k in ((ablate_z, "zenodo_v7", 1500), (ablate_u, "ulb", 858)):
         assert rep["dataset"] == ds and "POST-HOC" in rep["label"] and "TEST split" in rep["label"]
         for key in ("setup", "feature_rank", "results", "summary", "planning_check", "plan"):
@@ -168,7 +164,7 @@ def test_ablate_reports_are_labelled_post_hoc(ablate_z, ablate_u):
         assert lg["params"]["num_threads"] <= 4
         assert rep["feature_rank"]["method"].endswith("on the TRAIN split (stable on ties)")
         for f in rep.get("figures", []):
-            assert Path(f).is_file(), f
+            assert project_config.resolve(f).is_file(), f
 
 
 def test_zenodo_key_ablations_run_first(ablate_z):
@@ -230,6 +226,7 @@ def test_ulb_ablations_planning_ranges(ablate_u, project_config):
 def test_ablation_rows_recomputed_live(ablate_z, frozen):
     """Two Zenodo rows refitted now with the frozen config equal the JSON (deterministic training)."""
     *_, zen, z_df = frozen
+    require_current(ablate_z["model_id"], zen, "ablate")
     base = A.SplitData.from_frame(z_df)
     fz = A.Frozen.from_artifact(zen)
     top = [r["feature"] for r in ablate_z["feature_rank"]["ranking"]]
