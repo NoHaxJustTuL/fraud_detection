@@ -1,0 +1,1032 @@
+{
+  "generated_at": 1798047493.385343,
+  "note": "Offline analysis with the frozen artifacts: cross-dataset scoring, shift statistics and drift windows. Nothing here was used to choose a model, a threshold or a monitor setting, and nothing flows back into an artifact.",
+  "models": {
+    "ulb": {
+      "model_id": "ulb-lgbm-20261223T164915Z",
+      "dataset": "ulb",
+      "num_trees": 858,
+      "policy": {
+        "t_block": 0.5843139790468874,
+        "t_review": 0.024156436611488474,
+        "k_star": 42,
+        "tp_at_k": 39,
+        "precision_at_k": 0.9285714285714286,
+        "review_slots": 57,
+        "review_cut": 98,
+        "n_val": 57243,
+        "expected_alerts_per_1000": 1.7119997204898416,
+        "target_precision": 0.9,
+        "min_k": 10,
+        "review_per_1000": 1.0
+      }
+    },
+    "zenodo_v7": {
+      "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+      "dataset": "zenodo_v7",
+      "num_trees": 1500,
+      "policy": {
+        "t_block": 0.9919226080368868,
+        "t_review": 3.892222976821582e-05,
+        "k_star": 26,
+        "tp_at_k": 26,
+        "precision_at_k": 1.0,
+        "review_slots": 12,
+        "review_cut": 38,
+        "n_val": 12826,
+        "expected_alerts_per_1000": 2.9627319507250895,
+        "target_precision": 0.9,
+        "min_k": 10,
+        "review_per_1000": 1.0
+      }
+    }
+  },
+  "ulb_on_zenodo": {
+    "model_id": "ulb-lgbm-20261223T164915Z",
+    "model_dataset": "ulb",
+    "target_splits": "val+test",
+    "ranking": {
+      "lgbm": {
+        "pr_auc": 1.0,
+        "roc_auc": 1.0
+      },
+      "baseline_lr": {
+        "pr_auc": 1.0,
+        "roc_auc": 1.0
+      }
+    },
+    "alerts": {
+      "n": 25567,
+      "known_frauds": 45,
+      "model_only": {
+        "alerts": 135,
+        "alerts_per_1000": 5.280244064614542
+      },
+      "with_ood": {
+        "alerts": 171,
+        "alerts_per_1000": 6.688309148511753,
+        "ood_rows": 49,
+        "ood_only_alerts": 36
+      },
+      "confusion_by_tier": {
+        "BLOCK": {
+          "n": 45,
+          "frauds": 45,
+          "legit": 0
+        },
+        "REVIEW": {
+          "n": 126,
+          "frauds": 0,
+          "legit": 126
+        },
+        "ALLOW": {
+          "n": 25396,
+          "frauds": 0,
+          "legit": 25396
+        }
+      },
+      "recall_known_frauds": 1.0,
+      "block_precision": 1.0
+    },
+    "policy": {
+      "t_block": 0.5843139790468874,
+      "t_review": 0.024156436611488474,
+      "expected_alerts_per_1000_val": 1.7119997204898416
+    },
+    "own_test_alerts_per_1000": 1.9352040305628775,
+    "ratio_to_expected": 3.0842552141911246,
+    "ratio_to_own_test": 2.72852060104418,
+    "by_split": {
+      "test": {
+        "n": 12741,
+        "alerts_per_1000_model_only": 5.258613923553881,
+        "alerts_per_1000_with_ood": 6.278941998273291
+      },
+      "val+test": {
+        "n": 25567,
+        "alerts_per_1000_model_only": 5.280244064614542,
+        "alerts_per_1000_with_ood": 6.688309148511753
+      },
+      "all": {
+        "n": 56962,
+        "alerts_per_1000_model_only": 5.108668937186194,
+        "alerts_per_1000_with_ood": 6.267336118816053
+      }
+    },
+    "rate_note": "ratios use the model-only alert rate (before OOD escalation); with_ood adds rows outside the source model's training envelope",
+    "conclusion": "the ULB model's ranking carries over, but its val-fitted thresholds do not: it alerts at 5.28 per 1,000 on Zenodo against 1.71 expected (3.1x; 2.7x its ULB test rate)"
+  },
+  "zenodo_on_ulb": {
+    "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+    "model_dataset": "zenodo_v7",
+    "target_splits": "test",
+    "ranking": {
+      "lgbm": {
+        "pr_auc": 0.7190391435102287,
+        "roc_auc": 0.9601245659877582
+      },
+      "baseline_lr": {
+        "pr_auc": 0.7601822872178988,
+        "roc_auc": 0.9720576925788651
+      }
+    },
+    "alerts": {
+      "n": 59942,
+      "known_frauds": 77,
+      "model_only": {
+        "alerts": 177,
+        "alerts_per_1000": 2.9528544259450804
+      },
+      "with_ood": {
+        "alerts": 614,
+        "alerts_per_1000": 10.243235127289713,
+        "ood_rows": 487,
+        "ood_only_alerts": 437
+      },
+      "confusion_by_tier": {
+        "BLOCK": {
+          "n": 14,
+          "frauds": 13,
+          "legit": 1
+        },
+        "REVIEW": {
+          "n": 600,
+          "frauds": 50,
+          "legit": 550
+        },
+        "ALLOW": {
+          "n": 59328,
+          "frauds": 14,
+          "legit": 59314
+        }
+      },
+      "recall_known_frauds": 0.8181818181818182,
+      "block_precision": 0.9285714285714286
+    },
+    "policy": {
+      "t_block": 0.9919226080368868,
+      "t_review": 3.892222976821582e-05,
+      "expected_alerts_per_1000_val": 2.9627319507250895
+    },
+    "own_test_alerts_per_1000": 1.726709049525155,
+    "ratio_to_expected": 0.9966660754518842,
+    "ratio_to_own_test": 1.710105374589376,
+    "by_split": {
+      "test": {
+        "n": 59942,
+        "alerts_per_1000_model_only": 2.9528544259450804,
+        "alerts_per_1000_with_ood": 10.243235127289713
+      },
+      "val+test": {
+        "n": 117185,
+        "alerts_per_1000_model_only": 3.106199598924777,
+        "alerts_per_1000_with_ood": 11.426377096044716
+      },
+      "all": {
+        "n": 284807,
+        "alerts_per_1000_model_only": 4.374892471041793,
+        "alerts_per_1000_with_ood": 12.088888264684506
+      }
+    },
+    "rate_note": "ratios use the model-only alert rate (before OOD escalation); with_ood adds rows outside the source model's training envelope"
+  },
+  "feature_shift": {
+    "features": [
+      {
+        "feature": "v28",
+        "psi": 2.470071598859815,
+        "ks": 0.3590494607885337,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.3300832641602509,
+        "sd_cur": 1.174380589583438
+      },
+      {
+        "feature": "v27",
+        "psi": 2.0665318284117915,
+        "ks": 0.32706272413990023,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.4036324949650307,
+        "sd_cur": 1.1726421112257994
+      },
+      {
+        "feature": "v23",
+        "psi": 1.5156241174907152,
+        "ks": 0.29352473393389433,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.6244602955949903,
+        "sd_cur": 1.1702278745184524
+      },
+      {
+        "feature": "v21",
+        "psi": 1.3340884258819359,
+        "ks": 0.28113404915913054,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.734524014371313,
+        "sd_cur": 1.1715940516710899
+      },
+      {
+        "feature": "v20",
+        "psi": 1.3016478788406434,
+        "ks": 0.2664434065812947,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.7709250248871169,
+        "sd_cur": 1.1738877266064518
+      },
+      {
+        "feature": "v8",
+        "psi": 0.7906830882081971,
+        "ks": 0.24010983372203543,
+        "ks_pvalue": 0.0,
+        "sd_ref": 1.1943529026692035,
+        "sd_cur": 1.170129565057752
+      },
+      {
+        "feature": "v26",
+        "psi": 0.7471250095970827,
+        "ks": 0.218811977316698,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.48222701326105727,
+        "sd_cur": 1.171435448865632
+      },
+      {
+        "feature": "v25",
+        "psi": 0.706352816949623,
+        "ks": 0.202639661760333,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.5212780705409424,
+        "sd_cur": 1.1706383535144076
+      },
+      {
+        "feature": "v1",
+        "psi": 0.5037317276730078,
+        "ks": 0.2203933308366146,
+        "ks_pvalue": 0.0,
+        "sd_ref": 1.958695803857486,
+        "sd_cur": 1.1864456321422387
+      },
+      {
+        "feature": "v24",
+        "psi": 0.47495399187316867,
+        "ks": 0.17822693500164233,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.60564706782716,
+        "sd_cur": 1.176373117149912
+      },
+      {
+        "feature": "v17",
+        "psi": 0.33001037381078513,
+        "ks": 0.14368812845327972,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.8493370636743892,
+        "sd_cur": 1.2409938737810637
+      },
+      {
+        "feature": "v22",
+        "psi": 0.25469734994832394,
+        "ks": 0.12676097415585177,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.7257015604409116,
+        "sd_cur": 1.1707197213783915
+      },
+      {
+        "feature": "v19",
+        "psi": 0.22345149519766375,
+        "ks": 0.10714706714720212,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.8140405007685786,
+        "sd_cur": 1.1770034548632176
+      },
+      {
+        "feature": "v14",
+        "psi": 0.20399476815848544,
+        "ks": 0.1092813825418659,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.9585956112570638,
+        "sd_cur": 1.2233580070252354
+      },
+      {
+        "feature": "v10",
+        "psi": 0.18140182868450822,
+        "ks": 0.10285846517631769,
+        "ks_pvalue": 0.0,
+        "sd_ref": 1.0888497654025169,
+        "sd_cur": 1.1956266247058471
+      },
+      {
+        "feature": "v18",
+        "psi": 0.1752391570998072,
+        "ks": 0.09523411508275603,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.8381762095288414,
+        "sd_cur": 1.1739707443470608
+      },
+      {
+        "feature": "v6",
+        "psi": 0.17196289939997095,
+        "ks": 0.12350314030680254,
+        "ks_pvalue": 0.0,
+        "sd_ref": 1.3322710897575756,
+        "sd_cur": 1.1692939729400487
+      },
+      {
+        "feature": "v16",
+        "psi": 0.17095476798196918,
+        "ks": 0.09354092711299752,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.8762528873883703,
+        "sd_cur": 1.1951607221294482
+      },
+      {
+        "feature": "v12",
+        "psi": 0.16889059367831252,
+        "ks": 0.1093686801197781,
+        "ks_pvalue": 0.0,
+        "sd_ref": 0.9992013895301448,
+        "sd_cur": 1.2199912069772212
+      },
+      {
+        "feature": "v7",
+        "psi": 0.1300973723413133,
+        "ks": 0.07950807594297837,
+        "ks_pvalue": 1.8785009194641647e-261,
+        "sd_ref": 1.237093598182666,
+        "sd_cur": 1.2011857671578465
+      },
+      {
+        "feature": "log1p_amount",
+        "psi": 0.10806062977784633,
+        "ks": 0.11004356047456125,
+        "ks_pvalue": 0.0,
+        "sd_ref": 1.6566483872530589,
+        "sd_cur": 1.6816858196868716
+      },
+      {
+        "feature": "v3",
+        "psi": 0.07912105696724107,
+        "ks": 0.07567860822833605,
+        "ks_pvalue": 6.967954484577798e-237,
+        "sd_ref": 1.5162550051777715,
+        "sd_cur": 1.1910007892637173
+      },
+      {
+        "feature": "v15",
+        "psi": 0.07170760668990209,
+        "ks": 0.0649128890248799,
+        "ks_pvalue": 2.44941732098501e-174,
+        "sd_ref": 0.915316011610439,
+        "sd_cur": 1.1724509324931347
+      },
+      {
+        "feature": "v9",
+        "psi": 0.036697532312509995,
+        "ks": 0.04716918137641446,
+        "ks_pvalue": 3.2214243583160026e-92,
+        "sd_ref": 1.0986320892243193,
+        "sd_cur": 1.176188813462729
+      },
+      {
+        "feature": "v2",
+        "psi": 0.03061886494959954,
+        "ks": 0.04992157801445246,
+        "ks_pvalue": 3.003960797258786e-103,
+        "sd_ref": 1.6513085794769975,
+        "sd_cur": 1.1759651542266063
+      },
+      {
+        "feature": "v13",
+        "psi": 0.028559803073044815,
+        "ks": 0.03653529985726656,
+        "ks_pvalue": 1.7344551233637756e-55,
+        "sd_ref": 0.9952742301251534,
+        "sd_cur": 1.1706560332090445
+      },
+      {
+        "feature": "v11",
+        "psi": 0.024938077355010455,
+        "ks": 0.03729799951270135,
+        "ks_pvalue": 8.236919688650938e-58,
+        "sd_ref": 1.0207130277115584,
+        "sd_cur": 1.1854521745742583
+      },
+      {
+        "feature": "v5",
+        "psi": 0.023388406376840764,
+        "ks": 0.04118594030194178,
+        "ks_pvalue": 2.1136791056243065e-70,
+        "sd_ref": 1.3802467340314395,
+        "sd_cur": 1.1698583215913128
+      },
+      {
+        "feature": "v4",
+        "psi": 0.0195594073765217,
+        "ks": 0.04151921942612102,
+        "ks_pvalue": 1.5403452972725032e-71,
+        "sd_ref": 1.4158685749409206,
+        "sd_cur": 1.1901285429711286
+      }
+    ],
+    "n_features": 29,
+    "n_psi_ge_0.25": 12,
+    "median_psi": 0.18140182868450822,
+    "max_psi": 2.470071598859815,
+    "min_psi": 0.0195594073765217,
+    "max_ks": 0.3590494607885337,
+    "reference": "ulb (all 284,807 rows)",
+    "current": "zenodo_v7 (all 56,962 rows)"
+  },
+  "domain_classifier": {
+    "protocol": "label 1 = dataset b rows; stratified random 70%/30% split (random_state=42); LightGBM base params {'num_leaves': 15, 'min_data_in_leaf': 20, 'scale_pos_weight': 1}, 300 rounds, num_threads=4; StandardScaler + LogisticRegression(C=1); scored on held-out rows",
+    "rows": {
+      "a": 284807,
+      "b": 56962,
+      "held_out": 102531
+    },
+    "lgbm": {
+      "roc_auc": 0.999713385559849,
+      "pr_auc": 0.9990046922289475
+    },
+    "lr": {
+      "roc_auc": 0.5602427479408864,
+      "pr_auc": 0.3594876294529483
+    },
+    "lr_note": "a linear boundary barely separates the datasets: both are roughly centred, and they differ in scale and shape (variance profile), which trees pick up",
+    "time_split": {
+      "protocol": "fit on both train splits, score both val+test splits",
+      "lgbm": {
+        "roc_auc": 0.9994700482346552
+      },
+      "lr": {
+        "roc_auc": 0.3256312755785277
+      }
+    },
+    "seconds": 3.2947822080459446,
+    "labels": {
+      "a (0)": "ulb",
+      "b (1)": "zenodo_v7"
+    }
+  },
+  "drift": {
+    "settings": {
+      "window": 1000,
+      "psi_warn": 0.1,
+      "psi_alarm": 0.25,
+      "min_n_alarm": 200,
+      "poisson_p": 0.001,
+      "psi_bins": 10,
+      "psi_eps": 0.0001
+    },
+    "score_psi": {
+      "ulb_own_test": {
+        "model_id": "ulb-lgbm-20261223T164915Z",
+        "stream": "ulb test",
+        "n_tx": 59942,
+        "window": 1000,
+        "windows": [
+          0.012694542617435765,
+          0.02891397664858334,
+          0.007007359145636351,
+          0.013220332732844132,
+          0.01863077003065241,
+          0.009410637364792153,
+          0.023971934954796315,
+          0.01702175622226809,
+          0.011902404497720884,
+          0.008595348611881345,
+          0.01984749441629718,
+          0.025552364759321353,
+          0.022431630473779145,
+          0.012807222803706305,
+          0.009398054147637853,
+          0.012317976514009076,
+          0.011480373028554418,
+          0.02576442968821167,
+          0.028534096626550803,
+          0.019103720352251632,
+          0.014777956818740506,
+          0.011469533159539117,
+          0.02009657053204117,
+          0.012074276257107905,
+          0.020922229631659166,
+          0.02144074441959721,
+          0.028440839506267274,
+          0.03992175371020842,
+          0.03832264169505107,
+          0.030187258474032228,
+          0.03473676335100462,
+          0.024931618125340522,
+          0.03570347039572408,
+          0.019392355949642257,
+          0.03782002299298261,
+          0.03743914295141129,
+          0.029995112549202323,
+          0.046849377168240496,
+          0.02905213855870074,
+          0.005485142805420531,
+          0.051735796669671597,
+          0.03355961330590325,
+          0.023261424521234333,
+          0.018416218123787673,
+          0.018478295570402245,
+          0.046223004037923336,
+          0.0411729381462207,
+          0.03208598792946593,
+          0.014429628347646923,
+          0.041122193705854036,
+          0.015468899522429476,
+          0.06832512195745019,
+          0.03285135449815009,
+          0.08676997118243007,
+          0.038518749341261885,
+          0.05419164302567805,
+          0.029570098681362976,
+          0.03725080670113101,
+          0.05329898758894471
+        ],
+        "summary": {
+          "n": 59,
+          "min": 0.005485142805420531,
+          "p50": 0.024931618125340522,
+          "max": 0.08676997118243007,
+          "mean": 0.02736264589060665
+        },
+        "first_window": 0.012694542617435765,
+        "n_windows_warn": 0,
+        "n_windows_alarm": 0,
+        "prefix": {
+          "100": 0.0696286754548598,
+          "200": 0.050949090919012445,
+          "300": 0.03729765766326924,
+          "400": 0.028152960953062404,
+          "500": 0.014917468001271472,
+          "750": 0.0050124807954025396,
+          "1000": 0.012694542617435765
+        },
+        "first_alarm_n": null
+      },
+      "zenodo_own_test": {
+        "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+        "stream": "zenodo_v7 test",
+        "n_tx": 12741,
+        "window": 1000,
+        "windows": [
+          0.0011578749628592365,
+          0.004381798558601849,
+          0.0010487592016752288,
+          0.0024697934529583025,
+          0.0019725246136727227,
+          0.0034105572990129128,
+          0.005915048997789559,
+          0.0022826827861108477,
+          0.0014278264633093318,
+          0.00430064822143241,
+          0.0021357516370641614,
+          0.007278661620678089
+        ],
+        "summary": {
+          "n": 12,
+          "min": 0.0010487592016752288,
+          "p50": 0.002376238119534575,
+          "max": 0.007278661620678089,
+          "mean": 0.003148493984597054
+        },
+        "first_window": 0.0011578749628592365,
+        "n_windows_warn": 0,
+        "n_windows_alarm": 0,
+        "prefix": {
+          "100": 0.08959567772956951,
+          "200": 0.03063783887362833,
+          "300": 0.014523540377809677,
+          "400": 0.012732541651738797,
+          "500": 0.009113541570224495,
+          "750": 0.002128767417511132,
+          "1000": 0.0011578749628592365
+        },
+        "first_alarm_n": null
+      },
+      "zenodo_through_ulb_test": {
+        "model_id": "ulb-lgbm-20261223T164915Z",
+        "stream": "zenodo_v7 test",
+        "n_tx": 12741,
+        "window": 1000,
+        "windows": [
+          0.7931841091804095,
+          0.7013929872671987,
+          0.624680007023501,
+          0.6825520738651529,
+          0.7526497521669553,
+          0.7247698559730553,
+          0.7274895049821256,
+          0.7067510361569671,
+          0.643511790702779,
+          0.6375270658710039,
+          0.6638120931232073,
+          0.743248633915146
+        ],
+        "summary": {
+          "n": 12,
+          "min": 0.624680007023501,
+          "p50": 0.7040720117120829,
+          "max": 0.7931841091804095,
+          "mean": 0.7001307425189585
+        },
+        "first_window": 0.7931841091804095,
+        "n_windows_warn": 0,
+        "n_windows_alarm": 12,
+        "prefix": {
+          "100": 0.876619409090935,
+          "200": 0.6377604857194541,
+          "300": 0.6733799309640451,
+          "400": 0.6542226064392397,
+          "500": 0.7503025385494353,
+          "750": 0.7781112886894533,
+          "1000": 0.7931841091804095
+        },
+        "first_alarm_n": 200
+      },
+      "ulb_through_zenodo_test": {
+        "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+        "stream": "ulb test",
+        "n_tx": 59942,
+        "window": 1000,
+        "windows": [
+          0.18327744069313764,
+          0.23345908493712994,
+          0.15313794523614493,
+          0.19625105608480045,
+          0.21607215797297194,
+          0.16261032915000434,
+          0.23066271681944728,
+          0.17920820146534705,
+          0.21128539903833365,
+          0.22111451518328676,
+          0.11118840388854076,
+          0.1929607749800668,
+          0.1916074961730923,
+          0.18083380854297018,
+          0.2043276468836442,
+          0.1651607697762158,
+          0.19583528365048866,
+          0.1768203668556972,
+          0.1663281945764304,
+          0.25482615868607383,
+          0.20146170123028473,
+          0.23318821267662043,
+          0.19618456982001223,
+          0.2205819293504646,
+          0.2137447784960379,
+          0.28309820049348533,
+          0.19833209045765876,
+          0.20254131520552937,
+          0.2078198985435089,
+          0.24110083497865023,
+          0.20726204581764834,
+          0.2783148610561429,
+          0.21012050250058614,
+          0.30654226195808765,
+          0.23403063939864038,
+          0.2211126142409773,
+          0.22428137706788218,
+          0.2560499117594048,
+          0.2548800948572061,
+          0.2359437998821935,
+          0.24224102727785218,
+          0.2076979805620844,
+          0.22077176498741657,
+          0.2129656278583092,
+          0.3080609990679585,
+          0.2205545581389384,
+          0.25118332498424145,
+          0.22054666896419617,
+          0.32796128220395776,
+          0.22661797536663958,
+          0.22636063925065145,
+          0.1979443012546749,
+          0.262758179171943,
+          0.24476048654163093,
+          0.1868461064738937,
+          0.23461186735657774,
+          0.2257654337313681,
+          0.21726395235003895,
+          0.2692097853047554
+        ],
+        "summary": {
+          "n": 59,
+          "min": 0.11118840388854076,
+          "p50": 0.22054666896419617,
+          "max": 0.32796128220395776,
+          "mean": 0.2196217178174911
+        },
+        "first_window": 0.18327744069313764,
+        "n_windows_warn": 48,
+        "n_windows_alarm": 11,
+        "prefix": {
+          "100": 0.3333068200802685,
+          "200": 0.2861773980768976,
+          "300": 0.18677931245239943,
+          "400": 0.2151032334239356,
+          "500": 0.21307915554731355,
+          "750": 0.20151827996281893,
+          "1000": 0.18327744069313764
+        },
+        "first_alarm_n": 200
+      }
+    },
+    "alert_rate_test": {
+      "ulb_own_test": {
+        "expected_per_1000": 1.7119997204898416,
+        "p_alarm": 0.001,
+        "window": 1000,
+        "min_n": 200,
+        "every_tx": {
+          "n_tests": 59743,
+          "alarms": 0,
+          "max_alerts_in_window": 7,
+          "min_p": 0.0019496906458531394
+        },
+        "non_overlapping": {
+          "n_windows": 59,
+          "alarms": 0,
+          "max_alerts_in_window": 6,
+          "min_p": 0.00826184497401999
+        }
+      },
+      "zenodo_own_test": {
+        "expected_per_1000": 2.9627319507250895,
+        "p_alarm": 0.001,
+        "window": 1000,
+        "min_n": 200,
+        "every_tx": {
+          "n_tests": 12542,
+          "alarms": 0,
+          "max_alerts_in_window": 5,
+          "min_p": 0.17851393295814846
+        },
+        "non_overlapping": {
+          "n_windows": 12,
+          "alarms": 0,
+          "max_alerts_in_window": 5,
+          "min_p": 0.17851393295814846
+        }
+      },
+      "zenodo_through_ulb_test": {
+        "expected_per_1000": 1.7119997204898416,
+        "p_alarm": 0.001,
+        "window": 1000,
+        "min_n": 200,
+        "every_tx": {
+          "n_tests": 12542,
+          "alarms": 3023,
+          "max_alerts_in_window": 12,
+          "min_p": 2.7468666159220006e-07
+        },
+        "non_overlapping": {
+          "n_windows": 12,
+          "alarms": 3,
+          "max_alerts_in_window": 12,
+          "min_p": 2.7468666159220006e-07
+        }
+      }
+    },
+    "feature_psi": {
+      "ulb_own_test": {
+        "window": 1000,
+        "n_windows": 59,
+        "max_over_all_features": {
+          "n": 59,
+          "min": 1.285484102501517,
+          "p50": 1.5016787935416431,
+          "max": 2.0329309736867494,
+          "mean": 1.5442258888401432,
+          "frac_windows_ge_alarm": 1.0
+        },
+        "max_over_top8": {
+          "n": 59,
+          "min": 0.24110765175941246,
+          "p50": 0.326988885100905,
+          "max": 0.5051808433862573,
+          "mean": 0.33896689017952625,
+          "frac_windows_ge_alarm": 0.9661016949152542
+        },
+        "top8": [
+          "v17",
+          "v12",
+          "v14",
+          "v4",
+          "v26",
+          "v10",
+          "log1p_amount",
+          "v18"
+        ],
+        "worst_feature_counts": {
+          "v1": 59
+        },
+        "note": "informational only: within-dataset raw-feature PSI against the training deciles is large in every window (time-of-day effects; the ULB test window is one evening), so it never raises a banner"
+      },
+      "zenodo_own_test": {
+        "window": 1000,
+        "n_windows": 12,
+        "max_over_all_features": {
+          "n": 12,
+          "min": 0.01577921333124862,
+          "p50": 0.019117506755848897,
+          "max": 0.024408452570915014,
+          "mean": 0.02014089012214037,
+          "frac_windows_ge_alarm": 0.0
+        },
+        "max_over_top8": {
+          "n": 12,
+          "min": 0.011560011425792924,
+          "p50": 0.017118232730569484,
+          "max": 0.02303806329111712,
+          "mean": 0.01657609069873923,
+          "frac_windows_ge_alarm": 0.0
+        },
+        "top8": [
+          "v17",
+          "v12",
+          "v14",
+          "v10",
+          "v3",
+          "v7",
+          "log1p_amount",
+          "v16"
+        ],
+        "worst_feature_counts": {
+          "v26": 2,
+          "v25": 2,
+          "v20": 1,
+          "v12": 1,
+          "v6": 1,
+          "v24": 1,
+          "v3": 1,
+          "log1p_amount": 1,
+          "v2": 1,
+          "v11": 1
+        },
+        "note": "informational only: within-dataset raw-feature PSI against the training deciles is large in every window (time-of-day effects; the ULB test window is one evening), so it never raises a banner"
+      }
+    }
+  },
+  "ood_false_positives": {
+    "ulb": {
+      "model_id": "ulb-lgbm-20261223T164915Z",
+      "splits": "val+test",
+      "rows": 117185,
+      "ood": 1,
+      "range": 1,
+      "zero_padded": 0,
+      "rate": 8.533515381661475e-06
+    },
+    "zenodo_v7": {
+      "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+      "splits": "val+test",
+      "rows": 25567,
+      "ood": 0,
+      "range": 0,
+      "zero_padded": 0,
+      "rate": 0.0
+    },
+    "cross": {
+      "zenodo_val_test_under_ulb_envelope": {
+        "model_id": "ulb-lgbm-20261223T164915Z",
+        "splits": "val+test",
+        "rows": 25567,
+        "ood": 49,
+        "range": 49,
+        "zero_padded": 0,
+        "rate": 0.0019165330308600931
+      },
+      "ulb_val_test_under_zenodo_envelope": {
+        "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+        "splits": "val+test",
+        "rows": 117185,
+        "ood": 1103,
+        "range": 1103,
+        "zero_padded": 0,
+        "rate": 0.009412467465972607
+      }
+    },
+    "note": "own-dataset val+test rows are in distribution by construction, so every flag is a false positive; the cross rows are context (rows outside the other model's training envelope)"
+  },
+  "planning_check": {
+    "ulb_on_zenodo_pr_auc": {
+      "expected": 1.0,
+      "tolerance": 0.001,
+      "observed": 1.0,
+      "ok": true,
+      "diff": 0.0
+    },
+    "ulb_on_zenodo_alerts_per_1000": {
+      "expected": 5.42,
+      "tolerance": 0.5,
+      "observed": 5.280244064614542,
+      "ok": true,
+      "diff": -0.13975593538545805
+    },
+    "ulb_on_zenodo_ratio_to_expected": {
+      "expected": 3.0,
+      "tolerance": 0.4,
+      "observed": 3.0842552141911246,
+      "ok": true,
+      "diff": 0.08425521419112458
+    },
+    "ulb_on_zenodo_ratio_to_own_test": {
+      "expected": 2.8,
+      "tolerance": 0.3,
+      "observed": 2.72852060104418,
+      "ok": true,
+      "diff": -0.07147939895582
+    },
+    "zenodo_on_ulb_lgbm_pr_auc": {
+      "expected": 0.72,
+      "tolerance": 0.03,
+      "observed": 0.7190391435102287,
+      "ok": true,
+      "diff": -0.000960856489771289
+    },
+    "zenodo_on_ulb_lr_pr_auc": {
+      "expected": 0.76,
+      "tolerance": 0.03,
+      "observed": 0.7601822872178988,
+      "ok": true,
+      "diff": 0.0001822872178988133
+    },
+    "domain_classifier_roc_auc": {
+      "expected": 0.9997,
+      "tolerance": 0.001,
+      "observed": 0.999713385559849,
+      "ok": true,
+      "diff": 1.338555984897738e-05
+    },
+    "ulb_own_score_psi_p50": {
+      "expected": 0.025,
+      "tolerance": 0.01,
+      "observed": 0.024931618125340522,
+      "ok": true,
+      "diff": -6.838187465947956e-05
+    },
+    "ulb_own_score_psi_max": {
+      "expected": 0.087,
+      "tolerance": 0.03,
+      "observed": 0.08676997118243007,
+      "ok": true,
+      "diff": -0.00023002881756992166
+    },
+    "zenodo_own_score_psi_max": {
+      "max": 0.01,
+      "observed": 0.007278661620678089,
+      "ok": true
+    },
+    "zenodo_through_ulb_score_psi_first_window": {
+      "expected": 0.79,
+      "tolerance": 0.06,
+      "observed": 0.7931841091804095,
+      "ok": true,
+      "diff": 0.0031841091804094557
+    },
+    "zenodo_through_ulb_prefix_psi_min_100_500": {
+      "min": 0.6,
+      "observed": 0.6377604857194541,
+      "ok": true
+    },
+    "zenodo_through_ulb_prefix_psi_max_100_500": {
+      "max": 0.9,
+      "observed": 0.876619409090935,
+      "ok": true
+    },
+    "ulb_own_alert_rate_false_alarms": {
+      "expected": 0,
+      "tolerance": 0,
+      "observed": 0.0,
+      "ok": true,
+      "diff": 0.0
+    },
+    "ulb_feature_psi_frac_windows_gt_alarm": {
+      "expected": 1.0,
+      "tolerance": 0.0,
+      "observed": 1.0,
+      "ok": true,
+      "diff": 0.0
+    },
+    "ood_fp_ulb_val_test": {
+      "expected": 1,
+      "tolerance": 1,
+      "observed": 1.0,
+      "ok": true,
+      "diff": 0.0
+    },
+    "ood_fp_zenodo_val_test": {
+      "expected": 0,
+      "tolerance": 0,
+      "observed": 0.0,
+      "ok": true,
+      "diff": 0.0
+    }
+  },
+  "figures": [
+    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/transfer_feature_shift.png",
+    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/transfer_score_psi.png",
+    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/transfer_alert_rates.png"
+  ],
+  "seconds": 17.136866874992847
+}

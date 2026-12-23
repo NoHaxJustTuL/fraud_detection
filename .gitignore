@@ -1,0 +1,22 @@
+# data and generated state (never committed; the ULB CSV is 151 MB)
+data/raw/
+data/processed/
+models/
+var/
+*.part
+
+# python / tooling caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

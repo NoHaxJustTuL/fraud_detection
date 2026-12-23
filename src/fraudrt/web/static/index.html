@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>fraudrt · live fraud alerts</title>
+  <link rel="icon" id="favicon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body data-app="loading" data-conn="connecting">
+  <a class="skip-link" href="#queue">Skip to the alert queue</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>fraudrt</h1>
+        <p class="tagline">realtime fraud alerts</p>
+      </div>
+    </div>
+
+    <div id="model-badge" class="model-badge" data-match="unknown" role="status" aria-live="polite">
+      <span class="mb-part">
+        <span class="mb-label">model</span>
+        <code id="mb-model">—</code>
+        <span class="mb-ds" id="mb-model-ds">—</span>
+      </span>
+      <span class="mb-link" id="mb-link" aria-hidden="true">⇄</span>
+      <span class="mb-part">
+        <span class="mb-label">run data</span>
+        <span class="mb-ds" id="mb-run-ds">—</span>
+      </span>
+      <span class="mb-verdict" id="mb-verdict">waiting</span>
+    </div>
+
+    <div class="run-info">
+      <span class="muted">run</span>
+      <code id="run-id" title="current run">—</code>
+      <span class="run-kind" id="run-kind"></span>
+    </div>
+
+    <div class="topbar-right">
+      <div id="conn" class="conn" data-state="connecting" role="status" aria-live="polite">
+        <span class="conn-dot" aria-hidden="true"></span>
+        <span id="conn-text">connecting…</span>
+      </div>
+      <label class="analyst" for="analyst">
+        <span>Analyst</span>
+        <input id="analyst" type="text" maxlength="64" autocomplete="off" spellcheck="false"
+               placeholder="your name" aria-describedby="analyst-hint">
+      </label>
+      <span id="analyst-hint" class="visually-hidden">Recorded with every acknowledge and resolution; saved in this browser.</span>
+    </div>
+  </header>
+
+  <section class="signals" aria-label="Monitoring signals">
+    <ul id="signal-pills" class="signal-pills"></ul>
+    <div id="banner-list" class="banner-list"></div>
+  </section>
+
+  <div class="controls">
+    <section id="replay" class="panel replay" aria-labelledby="replay-h">
+      <div class="replay-head">
+        <h2 id="replay-h">Replay</h2>
+        <span id="replay-state" class="state-chip" data-state="unknown">—</span>
+        <span id="replay-msg" class="replay-msg muted" role="status" aria-live="polite"></span>
+        <div class="replay-buttons" role="group" aria-label="Replay controls">
+          <button type="submit" form="replay-form" id="rp-btn-start" class="btn primary">Start</button>
+          <button type="button" id="rp-btn-pause" class="btn">Pause</button>
+          <button type="button" id="rp-btn-resume" class="btn">Resume</button>
+          <button type="button" id="rp-btn-stop" class="btn danger-outline">Stop</button>
+          <button type="button" id="rp-btn-speed" class="btn">Set speed</button>
+        </div>
+      </div>
+      <form id="replay-form" class="replay-form" novalidate>
+        <label>Dataset
+          <select id="rp-dataset">
+            <option value="zenodo_v7">zenodo_v7</option>
+            <option value="ulb">ulb</option>
+          </select>
+        </label>
+        <label>Split
+          <select id="rp-split">
+            <option value="test">test</option>
+            <option value="val">val</option>
+            <option value="train">train</option>
+          </select>
+        </label>
+        <label>Day (UTC)
+          <input id="rp-day" type="text" inputmode="numeric" placeholder="YYYY-MM-DD" pattern="\d{4}-\d{2}-\d{2}" size="11">
+        </label>
+        <label>Speed ×
+          <input id="rp-speed" type="number" min="0.1" step="any" placeholder="default" size="7">
+        </label>
+        <label>Start row
+          <input id="rp-start" type="number" min="0" step="1" placeholder="0" size="7">
+        </label>
+        <label>Limit
+          <input id="rp-limit" type="number" min="1" step="1" placeholder="all" size="7">
+        </label>
+        <label class="check" title="Simulated analyst: resolves alerts from held-out labels after 30 min of event time"><input id="rp-oracle" type="checkbox"> Oracle analyst</label>
+        <label class="check" title="Open a new run (idempotency, KPIs and monitor windows start empty); unchecked continues the current run"><input id="rp-fresh" type="checkbox" checked> Fresh run</label>
+      </form>
+      <div class="replay-status" id="replay-status">
+        <div class="progress" aria-hidden="true"><div class="progress-bar" id="rp-progress"></div></div>
+        <dl class="inline-dl">
+          <div><dt>sent</dt><dd id="rp-sent">—</dd></div>
+          <div><dt>speed</dt><dd id="rp-cur-speed">—</dd></div>
+          <div><dt>lag</dt><dd id="rp-lag">—</dd></div>
+          <div><dt>event time</dt><dd id="rp-event-time">—</dd></div>
+          <div><dt>alerts</dt><dd id="rp-alerts">—</dd></div>
+          <div><dt>oracle</dt><dd id="rp-oracle-info">—</dd></div>
+          <div><dt>run</dt><dd id="rp-run">—</dd></div>
+        </dl>
+      </div>
+    </section>
+    <section class="panel models" aria-labelledby="models-h">
+      <div class="panel-head">
+        <h2 id="models-h">Models</h2>
+        <button type="button" class="btn small" id="models-refresh">Refresh</button>
+      </div>
+      <p class="muted small" id="model-thresholds">—</p>
+      <ul id="model-list" class="model-list"></ul>
+      <p id="models-msg" class="inline-error" role="alert"></p>
+    </section>
+  </div>
+
+  <section class="kpis" aria-label="Key indicators for the current run">
+    <article class="kpi">
+      <h3>Scored</h3>
+      <p class="kpi-value" id="kpi-scored">—</p>
+      <p class="kpi-sub" id="kpi-scored-sub">transactions this run</p>
+    </article>
+    <article class="kpi">
+      <h3>Throughput</h3>
+      <p class="kpi-value" id="kpi-tps">—</p>
+      <p class="kpi-sub" id="kpi-tps-sub">tx/s, last 10 s</p>
+    </article>
+    <article class="kpi">
+      <h3>Alerts</h3>
+      <p class="kpi-value" id="kpi-alerts">—</p>
+      <p class="kpi-sub" id="kpi-alerts-sub">per 1,000 vs model expected</p>
+    </article>
+    <article class="kpi">
+      <h3>Open alerts</h3>
+      <p class="kpi-value" id="kpi-open">—</p>
+      <p class="kpi-sub" id="kpi-open-sub">awaiting an analyst</p>
+    </article>
+    <article class="kpi">
+      <h3>BLOCK / REVIEW</h3>
+      <p class="kpi-value" id="kpi-tiers">—</p>
+      <p class="kpi-sub" id="kpi-tiers-sub">decisions on alerted transactions</p>
+    </article>
+    <article class="kpi">
+      <h3>analyst-confirmed precision (simulated/manual)</h3>
+      <p class="kpi-value" id="kpi-precision">—</p>
+      <p class="kpi-sub" id="kpi-precision-sub">no resolved MODEL/OOD alerts yet</p>
+    </article>
+    <article class="kpi">
+      <h3>Audits</h3>
+      <p class="kpi-value" id="kpi-audits">—</p>
+      <p class="kpi-sub" id="kpi-audits-sub">random sample of ALLOW traffic</p>
+    </article>
+    <article class="kpi">
+      <h3>OOD rate</h3>
+      <p class="kpi-value" id="kpi-ood">—</p>
+      <p class="kpi-sub" id="kpi-ood-sub">last window</p>
+    </article>
+    <article class="kpi">
+      <h3>Service latency</h3>
+      <p class="kpi-value" id="kpi-lat">—</p>
+      <p class="kpi-sub" id="kpi-lat-sub">p50 / p95, single requests</p>
+    </article>
+    <article class="kpi">
+      <h3>Decision → dashboard</h3>
+      <p class="kpi-value" id="kpi-d2d">—</p>
+      <p class="kpi-sub" id="kpi-d2d-sub" title="Browser receipt time of each live alert event minus its decided_at (same-host clocks assumed)">p50 / p95 over live alert events</p>
+    </article>
+  </section>
+
+  <main class="layout">
+    <section id="queue" class="panel queue" aria-labelledby="queue-h" tabindex="-1">
+      <div class="panel-head">
+        <h2 id="queue-h">Alert queue</h2>
+        <div class="tabs" role="tablist" aria-label="Alert queues">
+          <button type="button" role="tab" id="tab-open" data-queue="open" aria-selected="true" aria-controls="queue-panel">
+            Open <span class="count" id="count-open">0</span>
+          </button>
+          <button type="button" role="tab" id="tab-audit" data-queue="audit" aria-selected="false" aria-controls="queue-panel" tabindex="-1">
+            Audit <span class="count" id="count-audit">0</span>
+          </button>
+          <button type="button" role="tab" id="tab-resolved" data-queue="resolved" aria-selected="false" aria-controls="queue-panel" tabindex="-1">
+            Resolved <span class="count" id="count-resolved">0</span>
+          </button>
+        </div>
+      </div>
+      <div id="queue-panel" role="tabpanel" aria-labelledby="tab-open" class="queue-panel">
+        <ol id="alert-list" class="alert-list" aria-live="off"></ol>
+        <p id="queue-empty" class="empty">No alerts in this queue.</p>
+        <p id="queue-more" class="muted small"></p>
+      </div>
+    </section>
+
+    <section class="panel feed" aria-labelledby="feed-h">
+      <div class="panel-head">
+        <h2 id="feed-h">Live feed</h2>
+        <span class="muted small" id="feed-note">sampled: the server sends at most 10 tx events/s</span>
+      </div>
+      <div class="feed-cols" aria-hidden="true">
+        <span>event time</span><span>transaction</span><span class="num">amount</span><span class="num">risk</span><span>decision</span>
+      </div>
+      <ol id="feed-list" class="feed-list"></ol>
+      <p id="feed-empty" class="empty">Waiting for scored transactions…</p>
+      <div class="rejected">
+        <h3>Rejected inputs (422) <span class="count" id="rejected-count">0</span></h3>
+        <ol id="rejected-list" class="rejected-list"></ol>
+      </div>
+    </section>
+
+    <section class="panel drift" aria-labelledby="drift-h">
+      <div class="panel-head">
+        <h2 id="drift-h">Drift</h2>
+        <span class="muted small" id="drift-window">—</span>
+      </div>
+      <div class="drift-top">
+        <div class="psi-box">
+          <span class="muted small">score PSI vs validation</span>
+          <span class="psi-value" id="drift-psi">—</span>
+          <span id="drift-state" class="state-chip" data-state="unknown">—</span>
+        </div>
+        <canvas id="drift-spark" class="spark" width="220" height="56" role="img"
+                aria-label="Score PSI history: no data yet"></canvas>
+      </div>
+      <dl class="drift-stats">
+        <div><dt>Alert rate (Poisson)</dt><dd><span id="drift-ar">—</span> <span id="drift-ar-state" class="state-chip" data-state="unknown">—</span></dd></div>
+        <div><dt>OOD rate</dt><dd id="drift-ood">—</dd></div>
+      </dl>
+      <h3 class="subhead">Top-8 feature PSI <span class="muted small">(informational only)</span></h3>
+      <ul id="drift-features" class="fpsi"></ul>
+    </section>
+
+    <section class="panel latency" aria-labelledby="lat-h">
+      <div class="panel-head">
+        <h2 id="lat-h">Latency</h2>
+        <span class="legend small">
+          <span class="swatch single" aria-hidden="true"></span>single
+          <span class="swatch batch" aria-hidden="true"></span>batch, per tx
+        </span>
+      </div>
+      <canvas id="lat-hist" class="hist" width="340" height="120" role="img"
+              aria-label="Service latency histogram: no data yet"></canvas>
+      <table class="lat-table">
+        <thead><tr><th scope="col">track</th><th scope="col" class="num">n</th><th scope="col" class="num">p50</th><th scope="col" class="num">p95</th><th scope="col" class="num">p99</th><th scope="col" class="num">max</th></tr></thead>
+        <tbody id="lat-rows"></tbody>
+      </table>
+    </section>
+
+  </main>
+
+  <aside id="detail" class="drawer" aria-labelledby="detail-h" hidden>
+    <div class="drawer-head">
+      <h2 id="detail-h">Alert <code id="detail-id">—</code></h2>
+      <button type="button" class="btn small" id="detail-close" aria-label="Close alert details">Close</button>
+    </div>
+    <div class="drawer-body">
+      <p id="detail-loading" class="muted small"></p>
+      <dl id="detail-fields" class="detail-fields"></dl>
+      <h3 class="subhead">Reasons <span class="muted small">(exact TreeSHAP, top positive contributions)</span></h3>
+      <table class="reasons-table">
+        <thead><tr><th scope="col">feature</th><th scope="col" class="num">value</th><th scope="col" class="num">legit pct.</th><th scope="col" class="num">contrib.</th></tr></thead>
+        <tbody id="detail-reasons"></tbody>
+      </table>
+      <p id="detail-reason-text" class="reason-text"></p>
+      <h3 class="subhead">History</h3>
+      <ol id="detail-events" class="events"></ol>
+      <label class="note-label" for="detail-note">Note (optional)</label>
+      <textarea id="detail-note" rows="2" maxlength="500"></textarea>
+      <div class="detail-actions" id="detail-actions"></div>
+      <p id="detail-error" class="inline-error" role="alert"></p>
+    </div>
+  </aside>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <footer class="footer">
+    <span>boot <code id="ft-boot">—</code></span>
+    <span>last event id <code id="ft-last-id">—</code></span>
+    <span><span id="ft-events">0</span> events received</span>
+    <span id="ft-server-time"></span>
+    <span class="muted">Labels resolved by the oracle are simulated; ALERT_REVIEW labels are model-selected.</span>
+    <div id="js-errors" class="js-errors" hidden></div>
+  </footer>
+</body>
+</html>

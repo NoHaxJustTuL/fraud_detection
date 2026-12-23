@@ -1,0 +1,891 @@
+
+❯ <ide_opened_file>The user opened the file
+  /Users/tul/Documents/university/third-year/fraud_detection/PLAN.md in the
+  IDE. This may or may not be related to the current task.</ide_opened_file>
+
+❯ Implement the plan
+
+  Read 1 file, listed 1 directory (ctrl+o to expand)
+
+⏺ The plan is large (≈41 h of milestones). I'll scout the environment first
+  before orchestrating.
+
+  Listed 1 directory, ran 1 shell command · 1 failed (ctrl+o to expand)
+
+⏺ Memory is empty. Let me check network access and whether the pinned env
+  resolves.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Resolves. Creating the fraud env (M0, step 1) and downloading data in the
+  background while I set up the skeleton.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Env verified. Starting sequential downloads into data/raw/ in the background
+  (the CLI will later verify md5 and skip already-present files).
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ While the downloads run, I'm writing the M0 skeleton and shared kernel myself,
+  since their contracts are what the parallel agents will build on. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Background command "Download the five data files sequentially" completed (exit
+  code 0)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ All 5 md5s match the plan. Quick look at the Zenodo structure to pin the
+  canonical frame.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Data matches the plan. Now writing the M0 skeleton files.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(pyproject.toml)
+  ⎿  Wrote 49 lines to pyproject.toml
+       1 [build-system]
+       2 requires = ["setuptools>=68"]
+       3 build-backend = "setuptools.build_meta"
+       4
+       5 [project]
+       6 name = "fraudrt"
+       7 version = "0.1.0"
+       8 description = "Realtime fraud-alert system for the Zenodo online
+         -banking inference-log dataset, benchmarked on the ULB credit-ca
+         rd data"
+     … +41 lines (ctrl+o to expand)
+
+⏺ Write(environment.yml)
+  ⎿  Wrote 33 lines to environment.yml
+       1 # conda-forge environment for fraudrt (exact pins; see conda-osx
+         -arm64.lock for the full explicit lock).
+       2 #   mamba env create -f environment.yml
+       3 #   conda activate fraud
+       4 #   pip install -e . --no-deps --no-build-isolation
+       5 #   python -m ipykernel install --user --name fraud --display-na
+         me "Python (fraud)"
+       6 name: fraud
+       7 channels:
+       8   - conda-forge
+     … +25 lines (ctrl+o to expand)
+
+⏺ Write(.gitignore)
+  ⎿  Wrote 22 lines to .gitignore
+       1 # data and generated state (never committed; the ULB CSV is 151
+         MB)
+       2 data/raw/
+       3 data/processed/
+       4 models/
+       5 var/
+       6 *.part
+       7
+       8 # python / tooling caches
+       9 __pycache__/
+     … +13 lines (ctrl+o to expand)
+
+⏺ Write(configs/default.toml)
+  ⎿  Wrote 53 lines to configs/default.toml
+       1 # fraudrt default configuration. Relative paths are resolved aga
+         inst the project root
+       2 # (the parent of this configs/ directory). CLI flags override th
+         ese values.
+       3
+       4 [server]
+       5 host = "127.0.0.1"
+       6 port = 8000
+       7 model = "zenodo_v7-latest"
+       8 timeout_graceful_shutdown = 3
+     … +45 lines (ctrl+o to expand)
+
+⏺ Write(src/fraudrt/config.py)
+  ⎿  Wrote 213 lines to src/fraudrt/config.py
+       1 """Configuration: ``configs/default.toml`` loaded with stdlib ``
+         tomllib`` into frozen dataclasses.
+       2
+       3 CLI flags override values via :func:`load_config` ``overrides``
+         (dotted keys, e.g. ``{"server.port": 8001}``).
+       4 Relative paths are resolved against the project root, which is t
+         he parent of the ``configs/`` directory
+       5 holding the config file (or ``$FRAUDRT_ROOT``, or the current di
+         rectory when no file is found).
+       6 """
+     … +207 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Write(src/fraudrt/cli.py)
+  ⎿  Wrote 61 lines to src/fraudrt/cli.py
+      1 """``fraudrt`` command-line interface (argparse).
+      2
+      3 Subcommands are registered by the modules in :mod:`fraudrt.comman
+        ds`; each exposes
+      4 ``register(subparsers)`` and sets ``func(args, cfg) -> int`` as t
+        he parser default. Command modules
+      5 import heavy dependencies (lightgbm, fastapi, ...) lazily inside
+        their handlers so ``fraudrt --help``
+      6 and ``fraudrt --version`` stay fast.
+      7 """
+     … +54 lines (ctrl+o to expand)
+
+⏺ Update(src/fraudrt/cli.py)
+  ⎿  Added 3 lines, removed 1 line
+      49          return 2
+      50      from fraudrt.config import load_config
+      51 
+      52 -    cfg = load_config(args.config, overrides=getattr(args, "con
+         -fig_overrides", lambda a: {})(args) if callable(getattr(args, "
+         -config_overrides", None)) else None)                           
+      52 +    # A subparser may set_defaults(overrides=fn) where fn(args)
+         + -> {"server.port": ..., ...}.                                 
+      53 +    overrides_fn = getattr(args, "overrides", None)            
+      54 +    cfg = load_config(args.config, overrides=overrides_fn(args)
+         + if callable(overrides_fn) else None)                          
+      55      try:
+      56          rc = args.func(args, cfg)
+      57      except KeyboardInterrupt:
+
+⏺ Skeleton, env and verified data are in place. Next I'm writing the data layer
+  (sources, loaders, splits) so the time splits can be checked against the
+  plan's counts.
+
+⏺ Write(src/fraudrt/data/sources.py)
+  ⎿  Wrote 173 lines to src/fraudrt/data/sources.py
+       1 """Data sources: exact URLs, sizes and md5s, and a sequential, v
+         erified downloader.
+       2
+       3 Downloads run one at a time (a concurrent download truncated a f
+         ile during planning). Each file is
+       4 written to ``<name>.part``, checked for size and md5, then renam
+         ed atomically. Retries 3x with backoff
+       5 and sends a generic User-Agent.
+       6 """
+       7
+     … +166 lines (ctrl+o to expand)
+
+⏺ Write(src/fraudrt/data/splits.py)  ⎿  Wrote 79 lines to src/fraudrt/data/splits.py
+      1 """Time splits (half-open intervals on ``event_time``) with the r
+        ow and fraud counts asserted.
+      2
+      3 | dataset | train | val | test |
+      4 |---|---|---|---|
+      5 | ULB (by Time)     | 0-33 h: 167,622 / 360 | 33-40 h: 57,243 / 5
+        5 | 40-48 h: 59,942 / 77 |
+      6 | Zenodo (UTC days) | Jan 1-17: 31,395 / 53 | Jan 18-24: 12,826 /
+         26 | Jan 25-31: 12,741 / 19 |
+      7 """
+     … +72 lines (ctrl+o to expand)
+
+⏺ Write(src/fraudrt/data/loaders.py)
+  ⎿  Wrote 224 lines to src/fraudrt/data/loaders.py
+       1 """Loaders: raw files -> the canonical frame, ``prepare`` -> ``d
+         ata/processed/*.parquet``.
+       2
+       3 Canonical frame (both datasets)::
+       4
+       5     transaction_id (str), event_time (float64 epoch s, UTC), amo
+         unt (float64), v1..v28 (float64), label (int8)
+       6
+       7 plus ``split`` after :func:`fraudrt.data.splits.assign_splits`.
+         Zenodo-only ``meta_*`` columns (the
+     … +217 lines (ctrl+o to expand)
+
+⏺ Write(src/fraudrt/features.py)
+  ⎿  Wrote 107 lines to src/fraudrt/features.py
+       1 """The one shared feature builder for training and serving, with
+          the leakage guard.
+       2
+       3 Features (29, in FEATURE_ORDER): ``v1..v28`` as-is and ``log1p(a
+         mount)``. They are built only from the
+       4 allow-listed raw inputs ``v1..v28, amount``; a forbidden set (in
+         cumbent outputs, ids, labels, times, ...)
+       5 is asserted disjoint from that allow-list. There is no time/hour
+          feature and no entity feature.
+       6
+     … +101 lines (ctrl+o to expand)
+
+⏺ Write(src/fraudrt/commands/data.py)
+  ⎿  Wrote 92 lines to src/fraudrt/commands/data.py
+      1 """``fraudrt data download|prepare|info``."""
+      2
+      3 from __future__ import annotations
+      4
+      5 import argparse
+      6 import json
+      7 from pathlib import Path
+      8
+      9 from fraudrt.config import Config
+     … +83 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Found the one in-bounds PaySim row (v2 = v3 = 181), as the plan expects.
+  Writing the fixture/example generator, then running data prepare to check the
+  split counts.
+
+⏺ Write(src/fraudrt/data/fixtures.py)
+  ⎿  Wrote 119 lines to src/fraudrt/data/fixtures.py
+      1 """Test fixture and curl examples, written by ``fraudrt data prep
+        are``.
+      2
+      3 * ``tests/fixtures/zenodo_v5_extras.csv``: the 432 non-January v5
+         rows (April-May demo-API traffic):
+      4   inputs, id, time and label only; IPs removed; CC BY 4.0 attribu
+        tion in the header comment.
+      5 * ``examples/v5_paysim_422.json``: a PaySim-layout row as-is (eve
+        nt_time = 1 s, |v| > 1000) -> 422.
+      6 * ``examples/v5_paysim_ood.json``: the v2 = v3 = 181 PaySim row w
+     … +114 lines (~5 KB) (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ M1 checks pass: 5 md5 OK and the split counts exactly match the plan's table.
+  Now the modeling kernel (calibration, policy, drift PSI, artifact format),
+  which serving and modeling will share.
+
+⏺ Write(src/fraudrt/modeling/calibration.py)
+  ⎿  Wrote 98 lines to src/fraudrt/modeling/calibration.py
+       1 """Platt calibration on the val raw scores: ``p = sigmoid(a * ra
+         w + b)``.
+       2
+       3 Isotonic regression is rejected: it overfits the 55 ULB val frau
+         ds. The fit is scikit-learn's default
+       4 L2-regularised logistic regression (C = 1, lbfgs) on the 1-D raw
+          margin, which stays finite under the
+       5 perfect separation seen on Zenodo. (``CalibratedClassifierCV(cv=
+         "prefit")`` was removed in sklearn 1.9.)
+       6 """
+     … +92 lines (ctrl+o to expand)
+
+⏺ Write(src/fraudrt/modeling/policy.py)
+  ⎿  Wrote 170 lines to src/fraudrt/modeling/policy.py
+       1 """ALLOW / REVIEW / BLOCK alert policy, fitted on val and applie
+         d unchanged to test and live traffic.
+       2
+       3 fit_policy (val calibrated scores ``s``, labels ``y``):
+       4
+       5 1. Sort ``s`` descending. Evaluate only at distinct-score cut po
+         ints (tied rows are all in or all out).
+       6    ``prec(c) = TP(c) / c``.
+       7 2. ``K*`` is the largest cut point ``c >= min_k`` whose running-
+         minimum precision over the cut points in
+     … +163 lines (ctrl+o to expand)
+
+⏺ Write(src/fraudrt/modeling/drift.py)
+  ⎿  Wrote 60 lines to src/fraudrt/modeling/drift.py
+       1 """Drift statistics shared by offline analysis and the live moni
+         tor.
+       2
+       3 PSI uses 10 bins defined by reference deciles (9 interior edges)
+         , with ``eps = 1e-4`` added to empty-bin
+       4 fractions. Bin assignment is ``np.searchsorted(edges, x, side="r
+         ight")`` so bins are ``(-inf, e1)``,
+       5 ``[e1, e2)``, ..., ``[e9, +inf)``; reference fractions are measu
+         red with the same rule, which handles ties.
+       6 """
+     … +54 lines (ctrl+o to expand)
+
+⏺ Write(src/fraudrt/modeling/artifact.py)
+  ⎿  Wrote 262 lines to src/fraudrt/modeling/artifact.py
+       1 """Model artifacts: ``models/<dataset>-lgbm-<timestamp>/`` plus
+         a ``<dataset>-latest`` symlink. No pickles.
+       2
+       3 Directory contents::
+       4
+       5     model.txt          LightGBM model with exactly k trees (slic
+         ed before anything else)
+       6     metadata.json      see METADATA KEYS below
+       7     baseline_lr.json   StandardScaler + LogisticRegression basel
+         ine (coefficients as JSON)
+     … +255 lines (ctrl+o to expand)
+
+⏺ Now the shared test conftest with a tiny synthetic model artifact (no
+  data/network needed), built through the same artifact helpers.
+
+⏺ Write(tests/conftest.py)
+  ⎿  Wrote 214 lines to tests/conftest.py
+       1 """Shared fixtures. Plain ``pytest`` needs no data or network: s
+         erving/SSE/unit tests use a tiny synthetic
+       2 LightGBM artifact built here with the real artifact helpers (sam
+         e metadata schema as ``fraudrt train``).
+       3
+       4 Tests marked ``data`` / ``e2e`` skip with a clear message when d
+         ata/processed or trained models are missing.
+       5 """
+       6
+       7 from __future__ import annotations
+     … +207 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ 15/15 green. Before writing the agent contract, let me check FastAPI 0.162's
+  built-in SSE API so the contract names it correctly.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ FastAPI's SSE has built-in 15 s keep-alive pings, matching ping_s = 15. I'll
+  write explain.py too, since both serving and modeling use it.
+
+⏺ Write(src/fraudrt/explain.py)
+  ⎿  Wrote 88 lines to src/fraudrt/explain.py
+       1 """Explanations from LightGBM ``pred_contrib`` (exact TreeSHAP;
+         the last column is the bias).
+       2
+       3 Only computed for REVIEW, BLOCK, OOD and audit rows (≈ 0.45 ms p
+         er row). Each reason is one of the top-3
+       4 positive contributions, phrased against legitimate-training perc
+         entiles of the raw input, e.g.
+       5 ``"v14 = -8.2, lower than 99.9% of legitimate transactions"``.
+       6 """
+       7
+     … +81 lines (ctrl+o to expand)
+
+⏺ Kernel done. Fixing two small pyproject warnings, then writing the interface
+  contract for the parallel agents.
+
+  Made 1 scratchpad edit +253, ran 2 shell commands (ctrl+o to expand)
+
+⏺ Before launching agents, I'll add two more shared pieces: the OOD rule (used
+  both offline for policy fitting and online) and the Jupyter kernel
+  registration.
+
+⏺ Write(src/fraudrt/serving/ood.py)
+  ⎿  Wrote 64 lines to src/fraudrt/serving/ood.py
+       1 """Input layer 2: out-of-distribution guard (scored, but escalat
+         ed to >= REVIEW).
+       2
+       3 * ``RANGE``: any raw input (v1..v28 or amount) outside the train
+         ing min/max +/- 25% of the range
+       4   (the envelope stored in ``metadata["ood"]["envelope"]``).
+       5 * ``ZERO_PADDED``: >= 3 exact-zero V values (0 rows in either da
+         taset; typical of PaySim-layout rows).
+       6
+       7 Shared by offline policy fitting (val OOD escalation) and the on
+     … +58 lines (~2 KB) (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ M0 and M1 are done (env, 293-package lock file, verified data, 15 green
+  tests); Phase 1 now runs four parallel agents on disjoint files. · summary
+
+⏺ Workflow(Build M2 (audit), M3a (modeling), M4/M5 (serving API) and M5/M6
+          (writer/hub/monitor) in parallel on disjoint files)
+  ⎿  /workflows to view dynamic workflow runs, or resume one that ended
+     early
+
+⏺ Phase 1 is running in the background (4 builders). Meanwhile I'll check
+  tooling the later dashboard phase will need (a headless browser for the
+  screenshot).
+  Listed 1 directory (ctrl+o to expand)
+
+⏺ Headless Chrome and node are available for the dashboard check later. Waiting
+  for Phase 1 to finish.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Phase 1 is underway: four agents are building in parallel, each on its own
+  files.
+  - Modeling (M3a): the LightGBM grid and k-selection rule, logistic regression
+    baseline, calibration, alert policy, evaluation, and full training on both
+    datasets.
+  - Audit (M2): the 19-row claims table, the supporting checks and notebook 01.
+  - Serving API (M4/M5): validation, scoring, idempotency, alerts, the audit
+    sampler, the endpoints and serve.
+  - Serving infrastructure (M5/M6): the SQLite writer, the live-update hub for
+    the dashboard, and the drift/latency monitor.
+
+  Done so far: the pinned fraud env and lock file, the skeleton and CLI, and the
+  shared contract modules. All 5 data files match their md5s, the time splits
+  match the plan's counts exactly, and 15 tests pass. When Phase 1 reports back
+  I'll check its results against the plan's expected numbers. Then I'll start
+  Phase 2: wiring the serving parts together, replay, the dashboard, and the
+  transfer and ablation experiments.
+
+⏺ Dynamic workflow "Build M2 (audit), M3a (modeling), M4/M5 (serving API) and
+  M5/M6 (writer/hub/monitor) in parallel on disjoint files" completed · 39m 0s
+
+⏺ Phase 1 finished: all 4 agents completed. Reading the full reports.
+
+  Read 1 file, ran 2 shell commands (ctrl+o to expand)
+
+⏺ ULB reproduces the plan's Phase 1 numbers, and the audit and PSI checks agree.
+  I'm applying the requested kernel fixes and verifying the suite before Phase
+  2. · summary
+
+  Listed 1 directory (ctrl+o to expand)
+
+⏺ Next I'll move the plain test helpers from conftest.py to tests/helpers.py to
+  avoid the shadowing hazard, then make Platt.scalar match the vectorised path
+  bit for bit and silence the third-party warning. · summary
+
+⏺ Bash(/opt/homebrew/Caskroom/miniforge/base/envs/fraud/bin/python - <<'EOF'
+      import re, pathlib…)
+  ⎿  Updated tests/conftest.py +1 -136
+       8 
+       9  from pathlib import Path
+      10 
+      11 -import numpy as np                                             
+      11  import pandas as pd
+      12  import pytest
+      13 +from helpers import PROJECT_ROOT, build_synthetic_artifact, mak
+         +e_synthetic_frame, tx_payload                                  
+      14 
+      15  from fraudrt.config import Config, load_config
+      16 -from fraudrt.features import FEATURE_ORDER, RAW_INPUTS, V_COLS,
+         - build_features, raw_matrix                                    
+      16 
+      18 -PROJECT_ROOT = Path(__file__).resolve().parents[1]             
+      19 -SYNTH_T0 = 1_769_385_600.0  # 2026-01-26T00:00:00Z             
+      20 -SYNTH_DT = 10.0                                                
+      17 
+      22 -                                                               
+      18  # -------------------------------------------------------------
+          ------------------------ anyio
+      19  @pytest.fixture
+      20  def anyio_backend() -> str:
+     ...
+       47 
+       48 
+       49  # ------------------------------------------------------------
+           ------------- synthetic dataset
+       55 -def make_synthetic_frame(n: int = 6000, fraud_rate: float = 0.
+          -02, seed: int = 0) -> pd.DataFrame:                           
+       56 -    """Canonical-frame synthetic data: frauds shift v14 / v12 
+          -/ v17 and amount; not perfectly separable."""                 
+       57 -    rng = np.random.default_rng(seed)                         
+       58 -    y = (rng.random(n) < fraud_rate).astype(np.int8)          
+       59 -    V = rng.normal(0.0, 1.0, size=(n, 28))                    
+       60 -    shift = np.zeros(28)                                      
+       61 -    shift[13], shift[11], shift[16] = -3.0, -2.0, -1.5  # v14,
+          - v12, v17                                                     
+       62 -    V[y == 1] += shift + rng.normal(0.0, 1.2, size=(int(y.sum(
+          -)), 28))                                                      
+       63 -    amount = np.round(np.exp(rng.normal(3.0, 1.2, size=n)), 2)
+       64 -    amount[y == 1] *= 1.5                                     
+       65 -    df = pd.DataFrame({"transaction_id": [f"SYN-{i:06d}" for i
+          - in range(n)]})                                               
+       66 -    df["transaction_id"] = df["transaction_id"].astype("str") 
+       67 -    df["event_time"] = SYNTH_T0 + SYNTH_DT * np.arange(n, dtyp
+          -e=np.float64)                                                 
+       68 -    df["amount"] = amount                                     
+       69 -    for i, c in enumerate(V_COLS):                            
+       70 -        df[c] = V[:, i]                                       
+       71 -    df["label"] = y                                           
+       72 -    cut1, cut2 = int(0.6 * n), int(0.8 * n)                   
+     … +124 lines (ctrl+o to expand)
+  ⎿  Created tests/helpers.py +149
+        1 +"""Plain (non-fixture) test helpers, importable from any test 
+          +module as ``from helpers import ...``.                        
+        2 +                                                              
+        3 +They live here rather than in ``conftest.py`` because, in pyte
+          +st's prepend import mode, ``from helpers import``             
+        4 +resolves to whichever ``conftest.py`` was imported last (a sub
+          +-directory conftest can shadow the root one).                 
+        5 +"""                                                           
+        6 +                                                              
+        7 +from __future__ import annotations                            
+        8 +                                                              
+        9 +from pathlib import Path                                      
+       10 +                                                              
+       11 +import numpy as np                                            
+       12 +import pandas as pd                                           
+       13 +import pytest                                                 
+       14 +                                                              
+       15 +from fraudrt.config import Config                             
+       16 +from fraudrt.features import FEATURE_ORDER, RAW_INPUTS, V_COLS
+          +, build_features, raw_matrix                                  
+       17 +                                                              
+       18 +PROJECT_ROOT = Path(__file__).resolve().parents[1]            
+       19 +SYNTH_T0 = 1_769_385_600.0  # 2026-01-26T00:00:00Z            
+       20 +SYNTH_DT = 10.0                                               
+       21 +                                                              
+       22 +                                                              
+       23 +def make_synthetic_frame(n: int = 6000, fraud_rate: float = 0.
+          +02, seed: int = 0) -> pd.DataFrame:                           
+       24 +    """Canonical-frame synthetic data: frauds shift v14 / v12 
+          +/ v17 and amount; not perfectly separable."""                 
+       25 +    rng = np.random.default_rng(seed)                         
+       26 +    y = (rng.random(n) < fraud_rate).astype(np.int8)          
+       27 +    V = rng.normal(0.0, 1.0, size=(n, 28))                    
+       28 +    shift = np.zeros(28)                                      
+       29 +    shift[13], shift[11], shift[16] = -3.0, -2.0, -1.5  # v14,
+          + v12, v17                                                     
+       30 +    V[y == 1] += shift + rng.normal(0.0, 1.2, size=(int(y.sum(
+          +)), 28))                                                      
+       31 +    amount = np.round(np.exp(rng.normal(3.0, 1.2, size=n)), 2)
+       32 +    amount[y == 1] *= 1.5                                     
+       33 +    df = pd.DataFrame({"transaction_id": [f"SYN-{i:06d}" for i
+          + in range(n)]})                                               
+       34 +    df["transaction_id"] = df["transaction_id"].astype("str") 
+       35 +    df["event_time"] = SYNTH_T0 + SYNTH_DT * np.arange(n, dtyp
+          +e=np.float64)                                                 
+       36 +    df["amount"] = amount                                     
+       37 +    for i, c in enumerate(V_COLS):                            
+       38 +        df[c] = V[:, i]                                       
+       39 +    df["label"] = y                                           
+       40 +    cut1, cut2 = int(0.6 * n), int(0.8 * n)                   
+     … +109 lines (ctrl+o to expand)
+  ⎿  Updated tests/unit/test_monitor.py +1 -1
+      444 
+      445  @pytest.mark.data
+      446  def test_planning_drift_numbers_on_trained_models(project_conf
+           ig: Config):
+      447 -    from conftest import require_model, require_processed     
+      447 +    from helpers import require_model, require_processed      
+      448 
+      449      from fraudrt.data.loaders import load_processed
+      450 
+  ⎿  Updated tests/api/conftest.py +1 -1
+      1  """API test fixtures: a fresh app per test on the synthetic mode
+         l, with recording fakes injected.
+      2 
+      3  pytest's default (prepend) import mode keeps only the most recen
+         tly imported ``conftest.py`` under the name
+      4 -``conftest``, so once this file is loaded, ``from conftest impor
+        -t require_model`` anywhere (also in other                       
+      4 +``conftest``, so once this file is loaded, ``from helpers import
+        + require_model`` anywhere (also in other                        
+      5  test directories) resolves here. The root conftest's plain helpe
+         rs are therefore re-exported below; its
+      6  fixtures are not (they stay defined once, in tests/conftest.py).
+      7  """
+  ⎿  Updated tests/api/test_api_runs_models.py +1 -1
+      10  from fakes import FakeReplay
+      11  from fastapi.testclient import TestClient
+      12 
+      13 -from conftest import build_synthetic_artifact, make_synthetic_f
+         -rame                                                           
+      13 +from helpers import build_synthetic_artifact, make_synthetic_fr
+         +ame                                                            
+      14  from fraudrt.data.splits import SPLIT_BOUNDS
+      15 
+      16  H = {"Content-Type": "application/json"}
+  ⎿  … +3 files changed
+     tests/data/test_api_fixture.py
+     tests/data/test_modeling.py
+     tests/data/test_audit.py
+
+⏺ Bash(/opt/homebrew/Caskroom/miniforge/base/envs/fraud/bin/python - <<'EOF'
+      import pathlib…)
+  ⎿  Updated pyproject.toml +1
+      47  filterwarnings = [
+      48      "ignore::DeprecationWarning:jupyter_client.*",
+      49      "ignore:.*CallSpec2.*",
+      50 +    "ignore:The opentelemetry._logs module is deprecated:Deprec
+         +ationWarning",                                                 
+      51  ]
+  ⎿  Updated src/fraudrt/modeling/calibration.py +2 -7
+       7 
+       8  from __future__ import annotations
+       9 
+      10 -import math                                                    
+      10  from dataclasses import dataclass
+      11 
+      12  import numpy as np
+     ...
+      23          return 1.0 / (1.0 + np.exp(-z))
+      24 
+      25      def scalar(self, raw: float) -> float:
+      27 -        z = self.a * raw + self.b                              
+      28 -        # numerically stable logistic for a single float       
+      29 -        if z >= 0:                                             
+      30 -            return 1.0 / (1.0 + math.exp(-z))                  
+      31 -        ez = math.exp(z)                                       
+      32 -        return ez / (1.0 + ez)                                 
+      26 +        """Calibrated probability of one raw score; bit-identic
+         +al to ``self(np.array([raw]))[0]``."""                         
+      27 +        return float(self(np.array([raw], dtype=np.float64))[0]
+         +)                                                              
+      28 
+      29      def to_dict(self) -> dict:
+      30          return {"method": "platt", "a": float(self.a), "b": flo
+          at(self.b)}
+  ⎿  Updated tests/api/conftest.py +10 -17
+       8 
+       9  from __future__ import annotations
+      10 
+      11 -import importlib.util                                          
+      11  import json
+      12  from pathlib import Path
+      13  from types import SimpleNamespace
+     ...
+      16  import pandas as pd
+      17  import pytest
+      18  from fakes import RecordingHub, RecordingMonitor, RecordingWrit
+          er
+      19 +from helpers import (  # noqa: F401  (re-exported for older imp
+         +orts)                                                          
+      20 +    PROJECT_ROOT,                                              
+      21 +    SYNTH_DT,                                                  
+      22 +    SYNTH_T0,                                                  
+      23 +    build_synthetic_artifact,                                  
+      24 +    make_synthetic_frame,                                      
+      25 +    require_model,                                             
+      26 +    require_processed,                                         
+      27 +    tx_payload,                                                
+      28 +)                                                              
+      29  from fastapi.testclient import TestClient
+      30 
+      31  from fraudrt.config import Config
+     ...
+      39  JSON_HEADERS = {"Content-Type": "application/json"}
+      40 
+      41 
+      33 -def _load_root_conftest():                                     
+      34 -    spec = importlib.util.spec_from_file_location("_fraudrt_roo
+         -t_conftest", Path(__file__).resolve().parents[1] / "conftest.py
+         -")                                                             
+      35 -    module = importlib.util.module_from_spec(spec)             
+      36 -    spec.loader.exec_module(module)                            
+      37 -    return module                                              
+      42 
+      43 
+      40 -_root = _load_root_conftest()                                  
+      41 -PROJECT_ROOT = _root.PROJECT_ROOT                              
+      42 -SYNTH_T0 = _root.SYNTH_T0                                      
+      43 -SYNTH_DT = _root.SYNTH_DT                                      
+      44 -tx_payload = _root.tx_payload                                  
+      45 -make_synthetic_frame = _root.make_synthetic_frame              
+      46 -build_synthetic_artifact = _root.build_synthetic_artifact      
+     … +7 lines (ctrl+o to expand)
+  ⎿  Updated tests/helpers.py +1 -1
+      1  """Plain (non-fixture) test helpers, importable from any test mo
+         dule as ``from helpers import ...``.
+      2 
+      3 -They live here rather than in ``conftest.py`` because, in pytest
+        -'s prepend import mode, ``from helpers import``                 
+      3 +They live here rather than in ``conftest.py`` because, in pytest
+        +'s prepend import mode, ``from conftest import``                
+      4  resolves to whichever ``conftest.py`` was imported last (a sub-d
+         irectory conftest can shadow the root one).
+      5  """
+      6 
+  ⎿  (timeout 10m)
+
+⏺ 258 pass. Tidying the api conftest docstring and dropping now-unneeded
+  re-exports.
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+⏺ Update(tests/api/conftest.py)
+  ⎿  Added 1 line, removed 9 lines
+      13  import pandas as pd
+      14  import pytest
+      15  from fakes import RecordingHub, RecordingMonitor, RecordingWrit
+          er
+      16 -    PROJECT_ROOT,                                              
+      17 -    SYNTH_DT,                                                  
+      18 -    SYNTH_T0,                                                  
+      19 -    build_synthetic_artifact,                                  
+      20 -    make_synthetic_frame,                                      
+      21 -    require_model,                                             
+      22 -    require_processed,                                         
+      23 -    tx_payload,                                                
+      24 -)                                                              
+      16 +from helpers import require_model                              
+      17  from fastapi.testclient import TestClient
+      18 
+      19  from fraudrt.config import Config
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Both suites are green (258 default, 27 data-marked). I'll record the as-built
+  deviations in the contract so Phase 2 agents code against reality, then check
+  the actual hook signatures.
+
+  Searched for 2 patterns, ran 1 shell command (ctrl+o to expand)
+
+⏺ The hooks are clear. I'll add an "as-built" section to the contract for Phase
+  2.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Four agents are now running Phase 2 on separate files: serving and shutdown,
+  replay and loadtest, the dashboard, and the transfer and ablation experiments.
+  · summary
+
+⏺ Workflow(Build serving integration + graceful shutdown, replay (M7/M9 parts),
+          dashboard (M8) and transfer/ablations (M3b) in parallel)
+  ⎿  /workflows to view dynamic workflow runs, or resume one that ended
+     early
+
+⏺ Phase 2 is running: four agents are building serving integration and shutdown,
+  replay with record-run, the dashboard, and the transfer/ablation experiments.
+
+  Phase 1 results so far:
+  - ULB matches the plan. I took 15 leaves and k = 858 trees as the plan says.
+    Test PR-AUC is 0.801 [0.71–0.88] and logistic regression gets 0.752. The
+    LightGBM-minus-LR gain is +0.049, CI [−0.011, 0.123], so it's numerically
+    better, not statistically established. The alert policy gives 116 test
+    alerts (1.94‰), and its 64 BLOCKs are 0.906 precise. Recall of known frauds
+    is 0.805.
+  - Zenodo matches the plan. PR-AUC is 1.000 and the separability warning is in
+    place. All 19/19 test frauds are blocked. The incumbent model's agreement
+    with the logged labels is exactly 18 TP / 3 FP / 1 FN.
+  - Two small gaps:
+    - Zenodo gets 3 REVIEW alerts on rows labelled legit, against the plan's ≈6.
+    - ULB's expected alert rate on val is 1.71‰, against 1.76‰. A tie at the
+      review cut-off moves it, and I left the tie rule as the plan specifies.
+  - The audit found more README contradictions than the plan expected: 15 of the
+    19 checked claims, not ≈12. The headline numbers reproduce: χ² p = 0.142 /
+    0.548 and R² ≈ 0.02.
+  - The serving stack is fast and correct. It scores a single request in ≈0.07
+    ms (p50). All 432 rows of the v5 fixture return 422 as expected. After
+    moving their times into January, exactly 1 becomes an OOD REVIEW and the 9
+    copies of ULB row 0 score ALLOW.
+  - The drift monitor reproduces the plan's PSI numbers. Score PSI on ULB's own
+    test stream is p50 0.025, max 0.087. Zenodo scored by the ULB model reaches
+    0.79.
+
+  Tests: 258 pass by default and 27 data-dependent tests pass.
+
+⏺ Dynamic workflow "Build serving integration + graceful shutdown, replay (M7/M9
+  parts), dashboard (M8) and transfer/ablations (M3b) in parallel" completed ·
+  38m 47s
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+⏺ Phase 2 finished cleanly, with all checks within planning ranges; I'm handling
+  the small kernel cross-agent requests myself and checking the rest next.
+  · summary
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+⏺ The resolve endpoint lacks the actor field the replay oracle needs over HTTP.
+  I'll add it, plus the config root fallback and baseline_lr.json in the
+  synthetic artifact.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Bash(/opt/homebrew/Caskroom/miniforge/base/envs/fraud/bin/python - <<'EOF'
+      import pathlib, re…)
+  ⎿  Updated src/fraudrt/serving/schemas.py +2
+      115      resolution: Literal["CONFIRMED_FRAUD", "FALSE_POSITIVE"]
+      116      analyst: Name
+      117      note: Note | None = None
+      118 +    # "oracle" marks simulated labels from the replay oracle (
+          +recorded as such in feedback); default human.                 
+      119 +    actor: Literal["human", "oracle"] = "human"               
+      120 
+      121 
+      122  class ReplayStartIn(_Body):
+  ⎿  Updated src/fraudrt/serving/app.py +3 -1
+      554      @app.post("/v1/alerts/{alert_id}/resolve")
+      555      async def resolve(alert_id: str, body: ResolveIn) -> dict:
+      556          """CONFIRMED_FRAUD / FALSE_POSITIVE (same again: no ch
+           ange; different: 409); writes one feedback row."""
+      557 -        alert, _ = ctx.alerts.resolve(alert_id, body.resolutio
+          -n, analyst=body.analyst, note=body.note)                      
+      557 +        alert, _ = ctx.alerts.resolve(                        
+      558 +            alert_id, body.resolution, analyst=body.analyst, n
+          +ote=body.note, actor=body.actor                               
+      559 +        )                                                     
+      560          return alert
+      561 
+      562      @app.get("/v1/feedback/export")
+  ⎿  Updated src/fraudrt/config.py +6 -2
+      135 
+      136 
+      137  def find_project_root(start: Path | None = None) -> Path:
+      138 -    """Project root: ``$FRAUDRT_ROOT``, else the nearest ances
+          -tor of ``start`` (default cwd) holding                        
+      139 -    ``configs/default.toml``, else ``start`` itself."""       
+      138 +    """Project root: ``$FRAUDRT_ROOT``; else the nearest ances
+          +tor of ``start`` (default cwd) holding                        
+      139 +    ``configs/default.toml``; else the source checkout this pa
+          +ckage was installed from (editable install);                  
+      140 +    else ``start`` itself."""                                 
+      141      env = os.environ.get("FRAUDRT_ROOT")
+      142      if env:
+      143          return Path(env).expanduser().resolve()
+     ...
+      145      for p in (here, *here.parents):
+      146          if (p / "configs" / "default.toml").is_file():
+      147              return p
+      148 +    checkout = Path(__file__).resolve().parents[2]  # <root>/s
+          +rc/fraudrt/config.py                                          
+      149 +    if (checkout / "configs" / "default.toml").is_file():     
+      150 +        return checkout                                       
+      151      return here
+      152 
+      153 
+  ⎿  Updated tests/helpers.py +4 -1
+      49 
+      50      from fraudrt.modeling import artifact as art
+      51      from fraudrt.modeling.calibration import fit_platt
+      52 +    from fraudrt.modeling.logreg import fit_logreg_grid        
+      53      from fraudrt.modeling.policy import fit_policy
+      54 
+      55      df = make_synthetic_frame() if df is None else df
+     ...
+      120          "seed": 42,
+      121          "notes": ["synthetic test model"],
+      122      }
+      122 -    return art.save_artifact(models_dir, "synthetic", bst, met
+          -a, {"grid.csv": "num_leaves,val_ap\n7,0\n"})                  
+      123 +    baseline = fit_logreg_grid(build_features(tr), tr["label"]
+          +.to_numpy(), build_features(va), va["label"].to_numpy())      
+      124 +    files = {"grid.csv": "num_leaves,val_ap\n7,0\n", "baseline
+          +_lr.json": baseline.to_json()}                                
+      125 +    return art.save_artifact(models_dir, "synthetic", bst, met
+          +a, files)                                                     
+      126 
+      127 
+      128  def tx_payload(row: pd.Series | dict, **overrides) -> dict:
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ All 344 default tests and 52 data/e2e tests are green. Next I'm writing
+  notebook 04 for the audit-sampling analysis, then the README, report skeleton,
+  Makefile and demo rehearsal. · summary
+
+⏺ Workflow(Notebook 04 + audit sampling analysis (M9) and README/data
+          README/report skeleton/Makefile/clean-check/demo rehearsal (M10))
+  ⎿  /workflows to view dynamic workflow runs, or resume one that ended
+     early
+
+⏺ While Phase 3 runs, I'll save a short project-status memory for future
+  sessions.
+  Ran 1 shell command, wrote 1 memory (ctrl+o to expand)
+
+⏺ Phase 3 is running (notebook 04 plus audit-sampling analysis; README,
+  Makefile, clean-check and demo rehearsal). When it finishes I'll run an
+  adversarial review of the whole repo against PLAN.md, then fixes and a final
+  clean-room make clean-check.
+
+⏺ Dynamic workflow "Notebook 04 + audit sampling analysis (M9) and README/data
+  README/report skeleton/Makefile/clean-check/demo rehearsal (M10)" completed ·
+  44m 17s
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Phase 3 passed its clean-room check, with every regenerated metric matching
+  exactly. Next I'm running an adversarial review of the repo against PLAN.md,
+  using five reviewers and a verifier for each. · summary
+
+⏺ Workflow(Adversarial review of the fraudrt repo against PLAN.md: 5 dimension
+          reviewers, each followed by a refuting verifier)
+  ⎿  /workflows to view dynamic workflow runs, or resume one that ended
+     early
+
+⏺ The review is running: five reviewers each check one area against PLAN.md
+  (data/audit/modeling, the service, replay/dashboard/docs, a bug hunt, and
+  whether reported numbers are honest), and a verifier tries to refute each
+  one's findings. I'll triage the confirmed findings, fix them in parallel by
+  file area, then re-record the run, refresh the notebooks and docs, and repeat
+  make clean-check.
+
+⏺ Dynamic workflow "Adversarial review of the fraudrt repo against PLAN.md: 5
+  dimension reviewers, each followed by a refuting verifier" completed · 12m 35s
+  ⎿  You've hit your 5-hour limit · resets 5:20am (Asia/Bangkok)
+     /upgrade to increase your usage limit.
+
+❯ /compact
+  ⎿  Error during compaction: You've hit your 5-hour limit · resets 5:20am (Asia/Bangkok)
+
+❯ /compact
+  ⎿  Error during compaction: You've hit your 5-hour limit · resets 5:20am (Asia/Bangkok)

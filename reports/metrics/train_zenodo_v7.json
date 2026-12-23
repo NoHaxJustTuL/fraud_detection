@@ -1,0 +1,770 @@
+{
+  "dataset": "zenodo_v7",
+  "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+  "artifact": "/Users/tul/Documents/university/third-year/fraud_detection/models/zenodo_v7-lgbm-20261223T164937Z",
+  "created_at": 1798044577.9185002,
+  "quick": false,
+  "protocol": "every choice uses train/val only; test is scored once by `fraudrt evaluate` after freezing",
+  "split": {
+    "train": {
+      "rows": 31395,
+      "frauds": 53,
+      "start": 1767225600,
+      "end": 1768694400
+    },
+    "val": {
+      "rows": 12826,
+      "frauds": 26,
+      "start": 1768694400,
+      "end": 1769299200
+    },
+    "test": {
+      "rows": 12741,
+      "frauds": 19,
+      "start": 1769299200,
+      "end": 1769904000
+    }
+  },
+  "features": [
+    "v1",
+    "v2",
+    "v3",
+    "v4",
+    "v5",
+    "v6",
+    "v7",
+    "v8",
+    "v9",
+    "v10",
+    "v11",
+    "v12",
+    "v13",
+    "v14",
+    "v15",
+    "v16",
+    "v17",
+    "v18",
+    "v19",
+    "v20",
+    "v21",
+    "v22",
+    "v23",
+    "v24",
+    "v25",
+    "v26",
+    "v27",
+    "v28",
+    "log1p_amount"
+  ],
+  "lgbm": {
+    "base_params": {
+      "objective": "binary",
+      "learning_rate": 0.05,
+      "feature_fraction": 0.8,
+      "bagging_fraction": 0.8,
+      "bagging_freq": 1,
+      "lambda_l2": 1.0,
+      "metric": [
+        "average_precision",
+        "binary_logloss"
+      ],
+      "deterministic": true,
+      "force_row_wise": true,
+      "seed": 42,
+      "verbose": -1
+    },
+    "grid": [
+      {
+        "num_leaves": 15,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 1,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 2.315196545752585e-06,
+        "min_val_logloss": 2.315196545752585e-06,
+        "k_at_cap": true,
+        "chosen": true
+      },
+      {
+        "num_leaves": 15,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 2,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 7.790818678521651e-07,
+        "min_val_logloss": 7.790818678521651e-07,
+        "k_at_cap": true,
+        "chosen": false
+      },
+      {
+        "num_leaves": 15,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 2,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 2.4098450701863896e-06,
+        "min_val_logloss": 2.4098450701863896e-06,
+        "k_at_cap": true,
+        "chosen": false
+      },
+      {
+        "num_leaves": 15,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 2,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 9.268540783675196e-07,
+        "min_val_logloss": 9.268540783675196e-07,
+        "k_at_cap": true,
+        "chosen": false
+      },
+      {
+        "num_leaves": 31,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 1,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 2.315196545752585e-06,
+        "min_val_logloss": 2.315196545752585e-06,
+        "k_at_cap": true,
+        "chosen": false
+      },
+      {
+        "num_leaves": 31,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 2,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 7.790818678521651e-07,
+        "min_val_logloss": 7.790818678521651e-07,
+        "k_at_cap": true,
+        "chosen": false
+      },
+      {
+        "num_leaves": 31,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 2,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 2.4098450701863896e-06,
+        "min_val_logloss": 2.4098450701863896e-06,
+        "k_at_cap": true,
+        "chosen": false
+      },
+      {
+        "num_leaves": 31,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 2,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 9.268540783675196e-07,
+        "min_val_logloss": 9.268540783675196e-07,
+        "k_at_cap": true,
+        "chosen": false
+      },
+      {
+        "num_leaves": 63,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 1,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 2.315196545752585e-06,
+        "min_val_logloss": 2.315196545752585e-06,
+        "k_at_cap": true,
+        "chosen": false
+      },
+      {
+        "num_leaves": 63,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 2,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 7.790818678521651e-07,
+        "min_val_logloss": 7.790818678521651e-07,
+        "k_at_cap": true,
+        "chosen": false
+      },
+      {
+        "num_leaves": 63,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 2,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 2.4098450701863896e-06,
+        "min_val_logloss": 2.4098450701863896e-06,
+        "k_at_cap": true,
+        "chosen": false
+      },
+      {
+        "num_leaves": 63,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 1.0,
+        "best_ap_iteration": 2,
+        "k": 1500,
+        "val_ap_at_k": 1.0,
+        "val_logloss_at_k": 9.268540783675196e-07,
+        "min_val_logloss": 9.268540783675196e-07,
+        "k_at_cap": true,
+        "chosen": false
+      }
+    ],
+    "choice": {
+      "num_leaves": 15,
+      "min_data_in_leaf": 20,
+      "scale_pos_weight": 1
+    },
+    "k": 1500,
+    "k_at_cap": true,
+    "max_rounds": 1500,
+    "chosen_best_val_ap": 1.0,
+    "chosen_val_ap_at_k_lgb_metric": 1.0,
+    "rules": {
+      "config": "within 0.002 of the best val AP: smallest num_leaves, then highest val AP",
+      "iteration": "lowest val log-loss among iterations within 0.002 of the best val AP"
+    },
+    "gain_importance": {
+      "v17": 3067.237487154478,
+      "v12": 1559.832399607436,
+      "v14": 1539.1030293351832,
+      "v10": 195.11035449188876,
+      "v3": 47.182710775339956,
+      "v7": 25.971207053011,
+      "log1p_amount": 7.31861790204448,
+      "v16": 2.830761660204086,
+      "v4": 1.3191072967437876,
+      "v1": 0.5423984187200972,
+      "v2": 0.04168889887691307,
+      "v9": 0.03281452734790946,
+      "v18": 0.019221561136873788,
+      "v11": 0.014795706269751463,
+      "v21": 0.007579727222037036,
+      "v5": 0.0012821725840694853,
+      "v15": 0.0012219527689012466,
+      "v27": 0.001127256291511003,
+      "v23": 0.0010324741674594407,
+      "v25": 0.0008806679979898036,
+      "v6": 0.0004872257849228845,
+      "v13": 0.0004596110084094107,
+      "v19": 5.095759843243286e-05,
+      "v24": 4.252346161592868e-05,
+      "v22": 5.636340119963279e-06,
+      "v8": 0.0,
+      "v20": 0.0,
+      "v26": 0.0,
+      "v28": 0.0
+    },
+    "top_features": [
+      "v17",
+      "v12",
+      "v14",
+      "v10",
+      "v3",
+      "v7",
+      "log1p_amount",
+      "v16"
+    ],
+    "grid_seconds": 19.60863541805884
+  },
+  "baseline_lr": {
+    "choice": {
+      "C": 0.01,
+      "class_weight": null
+    },
+    "grid": [
+      {
+        "C": 0.01,
+        "class_weight": null,
+        "val_ap": 1.0,
+        "n_iter": 13,
+        "converged": true
+      },
+      {
+        "C": 0.01,
+        "class_weight": "balanced",
+        "val_ap": 1.0,
+        "n_iter": 16,
+        "converged": true
+      },
+      {
+        "C": 0.1,
+        "class_weight": null,
+        "val_ap": 1.0,
+        "n_iter": 12,
+        "converged": true
+      },
+      {
+        "C": 0.1,
+        "class_weight": "balanced",
+        "val_ap": 1.0,
+        "n_iter": 17,
+        "converged": true
+      },
+      {
+        "C": 1.0,
+        "class_weight": null,
+        "val_ap": 1.0,
+        "n_iter": 12,
+        "converged": true
+      },
+      {
+        "C": 1.0,
+        "class_weight": "balanced",
+        "val_ap": 1.0,
+        "n_iter": 17,
+        "converged": true
+      },
+      {
+        "C": 10.0,
+        "class_weight": null,
+        "val_ap": 1.0,
+        "n_iter": 12,
+        "converged": true
+      },
+      {
+        "C": 10.0,
+        "class_weight": "balanced",
+        "val_ap": 1.0,
+        "n_iter": 17,
+        "converged": true
+      }
+    ]
+  },
+  "calibration": {
+    "method": "platt",
+    "a": 0.9976714458302611,
+    "b": -0.06820327099895018
+  },
+  "policy": {
+    "t_block": 0.9919226080368868,
+    "t_review": 3.892222976821582e-05,
+    "k_star": 26,
+    "tp_at_k": 26,
+    "precision_at_k": 1.0,
+    "review_slots": 12,
+    "review_cut": 38,
+    "n_val": 12826,
+    "expected_alerts_per_1000": 2.9627319507250895,
+    "target_precision": 0.9,
+    "min_k": 10,
+    "review_per_1000": 1.0
+  },
+  "audit": {
+    "base_rate": 0.002,
+    "near_miss_rate": 0.05,
+    "near_miss_frac": 0.25,
+    "near_miss_threshold": 9.730557442053954e-06
+  },
+  "ood": {
+    "margin": 0.25,
+    "zero_padded_min": 3,
+    "val_ood_rows": 0
+  },
+  "metrics_val": {
+    "label": "in-sample to selection: val chose the grid config, the iteration k, the Platt parameters and the policy thresholds, so these val metrics are optimistic",
+    "lgbm": {
+      "pr_auc": 1.0,
+      "roc_auc": 0.9999999999999999,
+      "oracle_recall_at_precision_0.9": {
+        "recall": 1.0,
+        "precision": 1.0,
+        "n_flagged": 26,
+        "oracle": true
+      }
+    },
+    "baseline_lr": {
+      "pr_auc": 1.0,
+      "roc_auc": 1.0,
+      "oracle_recall_at_precision_0.9": {
+        "recall": 1.0,
+        "precision": 1.0,
+        "n_flagged": 26,
+        "oracle": true
+      }
+    },
+    "calibration": {
+      "brier": 6.7094399661947384e-09,
+      "log_loss": 2.4257558632241514e-06,
+      "expected_frauds": 25.986760203109192,
+      "expected_frauds_ci95": [
+        17.0,
+        36.0
+      ],
+      "observed_frauds": 26,
+      "observed_in_ci": true,
+      "reliability": [
+        {
+          "bin": "[0, 0.0001)",
+          "n": 12797,
+          "mean_p": 6.654498126449074e-07,
+          "expected": 0.00851576125241688,
+          "observed": 0,
+          "expected_ci95": [
+            0.0,
+            0.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.0001, 0.001)",
+          "n": 3,
+          "mean_p": 0.00013303391006560692,
+          "expected": 0.0003991017301968208,
+          "observed": 0,
+          "expected_ci95": [
+            0.0,
+            0.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.001, 0.01)",
+          "n": 0,
+          "mean_p": null,
+          "expected": 0.0,
+          "observed": 0,
+          "expected_ci95": [
+            0.0,
+            0.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.01, 0.1)",
+          "n": 0,
+          "mean_p": null,
+          "expected": 0.0,
+          "observed": 0,
+          "expected_ci95": [
+            0.0,
+            0.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.1, 0.5)",
+          "n": 0,
+          "mean_p": null,
+          "expected": 0.0,
+          "observed": 0,
+          "expected_ci95": [
+            0.0,
+            0.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.5, 0.9)",
+          "n": 0,
+          "mean_p": null,
+          "expected": 0.0,
+          "observed": 0,
+          "expected_ci95": [
+            0.0,
+            0.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.9, 1)",
+          "n": 26,
+          "mean_p": 0.999147897697176,
+          "expected": 25.977845340126578,
+          "observed": 26,
+          "expected_ci95": [
+            16.0,
+            36.0
+          ],
+          "observed_in_ci": true
+        }
+      ]
+    },
+    "policy": {
+      "n": 12826,
+      "known_frauds": 26,
+      "confusion_by_tier": {
+        "BLOCK": {
+          "n": 26,
+          "frauds": 26,
+          "legit": 0,
+          "fraud_amount": 650240.76
+        },
+        "REVIEW": {
+          "n": 12,
+          "frauds": 0,
+          "legit": 12,
+          "fraud_amount": 0.0
+        },
+        "ALLOW": {
+          "n": 12788,
+          "frauds": 0,
+          "legit": 12788,
+          "fraud_amount": 0.0
+        }
+      },
+      "alerts": 38,
+      "alerts_per_1000": 2.9627319507250895,
+      "alerts_per_event_day": 5.428571428571429,
+      "window_event_days": 7.0,
+      "block": {
+        "n": 26,
+        "tp": 26,
+        "fp": 0,
+        "precision": 1.0
+      },
+      "review": {
+        "n": 12,
+        "tp": 0,
+        "fp": 12
+      },
+      "alert_precision": 0.6842105263157895,
+      "recall_known_frauds": 1.0,
+      "recall_known_frauds_block": 1.0,
+      "missed_known_frauds": 0,
+      "amount_recall": 1.0,
+      "savings": {
+        "review_cost_per_alert": 5.0,
+        "false_block_cost": 10.0,
+        "known_fraud_amount": 650240.76,
+        "prevented": 650240.76,
+        "review_cost": 190.0,
+        "false_block_cost_total": 0.0,
+        "net": 650050.76,
+        "block_only": {
+          "prevented": 650240.76,
+          "net": 650050.76
+        },
+        "assumptions": "net = prevented fraud amount - review_cost x alerts (REVIEW + BLOCK) - false_block_cost x legit BLOCKs; REVIEW holds the payment until an analyst decides, so frauds in REVIEW or BLOCK count as prevented. block_only counts only BLOCKed frauds as prevented, with the same costs. Amounts are the dataset's 'amount' units; fraud labels are known labels only."
+      },
+      "cost_sensitivity": [
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 0.0,
+          "net": 650202.76,
+          "net_block_only": 650202.76
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 10.0,
+          "net": 650202.76,
+          "net_block_only": 650202.76
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 25.0,
+          "net": 650202.76,
+          "net_block_only": 650202.76
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 50.0,
+          "net": 650202.76,
+          "net_block_only": 650202.76
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 100.0,
+          "net": 650202.76,
+          "net_block_only": 650202.76
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 0.0,
+          "net": 650164.76,
+          "net_block_only": 650164.76
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 10.0,
+          "net": 650164.76,
+          "net_block_only": 650164.76
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 25.0,
+          "net": 650164.76,
+          "net_block_only": 650164.76
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 50.0,
+          "net": 650164.76,
+          "net_block_only": 650164.76
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 100.0,
+          "net": 650164.76,
+          "net_block_only": 650164.76
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 0.0,
+          "net": 650050.76,
+          "net_block_only": 650050.76
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 10.0,
+          "net": 650050.76,
+          "net_block_only": 650050.76
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 25.0,
+          "net": 650050.76,
+          "net_block_only": 650050.76
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 50.0,
+          "net": 650050.76,
+          "net_block_only": 650050.76
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 100.0,
+          "net": 650050.76,
+          "net_block_only": 650050.76
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 0.0,
+          "net": 649860.76,
+          "net_block_only": 649860.76
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 10.0,
+          "net": 649860.76,
+          "net_block_only": 649860.76
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 25.0,
+          "net": 649860.76,
+          "net_block_only": 649860.76
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 50.0,
+          "net": 649860.76,
+          "net_block_only": 649860.76
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 100.0,
+          "net": 649860.76,
+          "net_block_only": 649860.76
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 0.0,
+          "net": 649480.76,
+          "net_block_only": 649480.76
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 10.0,
+          "net": 649480.76,
+          "net_block_only": 649480.76
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 25.0,
+          "net": 649480.76,
+          "net_block_only": 649480.76
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 50.0,
+          "net": 649480.76,
+          "net_block_only": 649480.76
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 100.0,
+          "net": 649480.76,
+          "net_block_only": 649480.76
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 0.0,
+          "net": 648340.76,
+          "net_block_only": 648340.76
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 10.0,
+          "net": 648340.76,
+          "net_block_only": 648340.76
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 25.0,
+          "net": 648340.76,
+          "net_block_only": 648340.76
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 50.0,
+          "net": 648340.76,
+          "net_block_only": 648340.76
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 100.0,
+          "net": 648340.76,
+          "net_block_only": 648340.76
+        }
+      ],
+      "ood_rows": 0,
+      "ood_only_alerts": 0
+    }
+  },
+  "selftest_rows": 7,
+  "notes": [
+    "SEPARABILITY WARNING: val PR-AUC = 1.000 (in-sample to selection). The classes are (near-)perfectly separable on this dataset, consistent with the audit (single features reach AUC 1.000); these metrics are not evidence of model quality and the grid/iteration choices carry no information.",
+    "k hit the 1500-round cap: val AP stays within 0.002 of its best while val log-loss keeps falling (reported, not tuned)",
+    "selftest rows: raw_score = booster.predict(features_from_raw(raw_row(inputs)), raw_score=True, num_threads=1)[0]; p = Platt.__call__ on a 1-element float64 array; decision = Policy.decide(p, ood)",
+    "metrics.test is null by design: test is scored once after freezing by `fraudrt evaluate` (reports/metrics/eval_zenodo_v7.json); nothing flows back into the artifact"
+  ],
+  "seconds": 20.171276875014883,
+  "figures": [
+    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/model_zenodo_v7_iterations.png"
+  ]
+}

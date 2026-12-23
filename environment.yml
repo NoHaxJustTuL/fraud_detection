@@ -1,0 +1,33 @@
+# conda-forge environment for fraudrt (exact pins; see conda-osx-arm64.lock for the full explicit lock).
+#   mamba env create -f environment.yml
+#   conda activate fraud
+#   pip install -e . --no-deps --no-build-isolation
+#   python -m ipykernel install --user --name fraud --display-name "Python (fraud)"
+name: fraud
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12.13
+  - numpy=2.5.2
+  - pandas=3.0.6
+  - pyarrow=26.0.1
+  - scikit-learn=1.9.1
+  - scipy=1.18.0
+  - lightgbm=4.7.0
+  # fastapi-core, not the fastapi metapackage (that one adds fastapi-cli and the OpenTelemetry SDK)
+  - fastapi-core=0.162.0
+  - starlette=1.10.0
+  - uvicorn-standard=0.54.0
+  - pydantic=2.14.1
+  - httpx=0.28.1
+  # Starlette 1.10's TestClient is built on httpx2; the app's own HTTP client is httpx 0.28
+  - httpx2=2.16.0
+  - anyio=4.14.2
+  - matplotlib-base=3.11.1
+  - jupyterlab=4.6.2
+  - ipykernel=7.3.0
+  - nbconvert=7.17.1
+  - pytest=9.2.0
+  - pip
+  - setuptools

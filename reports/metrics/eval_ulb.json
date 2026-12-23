@@ -1,0 +1,755 @@
+{
+  "dataset": "ulb",
+  "model_id": "ulb-lgbm-20261223T164915Z",
+  "artifact": "/Users/tul/Documents/university/third-year/fraud_detection/models/ulb-lgbm-20261223T164915Z",
+  "evaluated_at": 1798044699.1533551,
+  "protocol": "test scored once with the frozen artifact (model.txt, metadata.json, baseline_lr.json); nothing flows back",
+  "selftest_bit_exact": true,
+  "split": "test",
+  "n": 59942,
+  "known_frauds": 77,
+  "window_event_days": 0.3333333333333333,
+  "best_iteration": 858,
+  "grid_choice": {
+    "num_leaves": 15,
+    "min_data_in_leaf": 20,
+    "scale_pos_weight": 1
+  },
+  "ranking": {
+    "lgbm": {
+      "pr_auc": {
+        "point": 0.8012948929118292,
+        "ci95": [
+          0.711331603604623,
+          0.8801307297662918
+        ],
+        "se": 0.044309349121867875,
+        "B": 1000,
+        "n_nan": 0
+      },
+      "roc_auc": {
+        "point": 0.9804772860147453,
+        "ci95": [
+          0.9654060603882839,
+          0.9928627544345894
+        ],
+        "se": 0.007172009262775058,
+        "B": 1000,
+        "n_nan": 0
+      },
+      "oracle_recall_at_precision_0.9": {
+        "recall": 0.7532467532467533,
+        "precision": 0.90625,
+        "n_flagged": 64,
+        "oracle": true
+      }
+    },
+    "baseline_lr": {
+      "pr_auc": {
+        "point": 0.7520708306409408,
+        "ci95": [
+          0.6318871403693503,
+          0.8585298991640806
+        ],
+        "se": 0.05765100996949576,
+        "B": 1000,
+        "n_nan": 0
+      },
+      "roc_auc": {
+        "point": 0.9822770063812408,
+        "ci95": [
+          0.9674880957620191,
+          0.9940452518216992
+        ],
+        "se": 0.0069397192271663305,
+        "B": 1000,
+        "n_nan": 0
+      },
+      "oracle_recall_at_precision_0.9": {
+        "recall": 0.7012987012987013,
+        "precision": 0.9473684210526315,
+        "n_flagged": 57,
+        "oracle": true
+      },
+      "choice": {
+        "C": 1.0,
+        "class_weight": "balanced"
+      }
+    },
+    "delta_pr_auc_lgbm_minus_lr": {
+      "point": 0.04922406227088838,
+      "ci95": [
+        -0.011411068499673008,
+        0.12349815390220181
+      ],
+      "se": 0.03821138016779866,
+      "B": 1000,
+      "n_nan": 0,
+      "frac_delta_le_0": 0.138,
+      "ci_excludes_0": false,
+      "metric": "pr_auc",
+      "interpretation": "numerically better, not statistically established (paired 95% CI includes 0)"
+    },
+    "oracle_note": "recall at precision >= 0.9 picks its threshold on test itself: an ORACLE metric, not an operating point"
+  },
+  "calibration": {
+    "platt": {
+      "method": "platt",
+      "a": 0.671226198516555,
+      "b": -0.05107954633193224
+    },
+    "brier": 0.00040984726328250904,
+    "log_loss": 0.002490637677639711,
+    "expected_frauds": 75.48188608428603,
+    "expected_frauds_ci95": [
+      59.0,
+      93.0
+    ],
+    "observed_frauds": 77,
+    "observed_in_ci": true,
+    "reliability": [
+      {
+        "bin": "[0, 0.0001)",
+        "n": 41674,
+        "mean_p": 4.035151830413788e-05,
+        "expected": 1.6816091738066419,
+        "observed": 1,
+        "expected_ci95": [
+          0.0,
+          5.0
+        ],
+        "observed_in_ci": true
+      },
+      {
+        "bin": "[0.0001, 0.001)",
+        "n": 16805,
+        "mean_p": 0.00026192820424066044,
+        "expected": 4.401703472264298,
+        "observed": 8,
+        "expected_ci95": [
+          1.0,
+          9.0
+        ],
+        "observed_in_ci": true
+      },
+      {
+        "bin": "[0.001, 0.01)",
+        "n": 1296,
+        "mean_p": 0.0022947373549294845,
+        "expected": 2.9739796119886117,
+        "observed": 5,
+        "expected_ci95": [
+          0.0,
+          7.0
+        ],
+        "observed_in_ci": true
+      },
+      {
+        "bin": "[0.01, 0.1)",
+        "n": 89,
+        "mean_p": 0.033435235562944275,
+        "expected": 2.9757359651020407,
+        "observed": 4,
+        "expected_ci95": [
+          0.0,
+          7.0
+        ],
+        "observed_in_ci": true
+      },
+      {
+        "bin": "[0.1, 0.5)",
+        "n": 13,
+        "mean_p": 0.27920056059299003,
+        "expected": 3.62960728770887,
+        "observed": 1,
+        "expected_ci95": [
+          0.0,
+          8.0
+        ],
+        "observed_in_ci": true
+      },
+      {
+        "bin": "[0.5, 0.9)",
+        "n": 20,
+        "mean_p": 0.7771479222646546,
+        "expected": 15.542958445293092,
+        "observed": 14,
+        "expected_ci95": [
+          8.0,
+          24.0
+        ],
+        "observed_in_ci": true
+      },
+      {
+        "bin": "[0.9, 1)",
+        "n": 45,
+        "mean_p": 0.9839176028471661,
+        "expected": 44.27629212812248,
+        "observed": 44,
+        "expected_ci95": [
+          32.0,
+          58.0
+        ],
+        "observed_in_ci": true
+      }
+    ]
+  },
+  "policy": {
+    "thresholds": {
+      "t_block": 0.5843139790468874,
+      "t_review": 0.024156436611488474
+    },
+    "fitted_on": "val calibrated scores with val OOD escalation; applied unchanged",
+    "metrics": {
+      "n": 59942,
+      "known_frauds": 77,
+      "confusion_by_tier": {
+        "BLOCK": {
+          "n": 64,
+          "frauds": 58,
+          "legit": 6,
+          "fraud_amount": 5757.78
+        },
+        "REVIEW": {
+          "n": 52,
+          "frauds": 4,
+          "legit": 48,
+          "fraud_amount": 241.23999999999998
+        },
+        "ALLOW": {
+          "n": 59826,
+          "frauds": 15,
+          "legit": 59811,
+          "fraud_amount": 2397.79
+        }
+      },
+      "alerts": 116,
+      "alerts_per_1000": 1.9352040305628775,
+      "alerts_per_event_day": 348.0,
+      "window_event_days": 0.3333333333333333,
+      "block": {
+        "n": 64,
+        "tp": 58,
+        "fp": 6,
+        "precision": 0.90625
+      },
+      "review": {
+        "n": 52,
+        "tp": 4,
+        "fp": 48
+      },
+      "alert_precision": 0.5344827586206896,
+      "recall_known_frauds": 0.8051948051948052,
+      "recall_known_frauds_block": 0.7532467532467533,
+      "missed_known_frauds": 15,
+      "amount_recall": 0.714440364852843,
+      "savings": {
+        "review_cost_per_alert": 5.0,
+        "false_block_cost": 10.0,
+        "known_fraud_amount": 8396.81,
+        "prevented": 5999.02,
+        "review_cost": 580.0,
+        "false_block_cost_total": 60.0,
+        "net": 5359.02,
+        "block_only": {
+          "prevented": 5757.78,
+          "net": 5117.78
+        },
+        "assumptions": "net = prevented fraud amount - review_cost x alerts (REVIEW + BLOCK) - false_block_cost x legit BLOCKs; REVIEW holds the payment until an analyst decides, so frauds in REVIEW or BLOCK count as prevented. block_only counts only BLOCKed frauds as prevented, with the same costs. Amounts are the dataset's 'amount' units; fraud labels are known labels only."
+      },
+      "cost_sensitivity": [
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 0.0,
+          "net": 5883.02,
+          "net_block_only": 5641.78
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 10.0,
+          "net": 5823.02,
+          "net_block_only": 5581.78
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 25.0,
+          "net": 5733.02,
+          "net_block_only": 5491.78
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 50.0,
+          "net": 5583.02,
+          "net_block_only": 5341.78
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 100.0,
+          "net": 5283.02,
+          "net_block_only": 5041.78
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 0.0,
+          "net": 5767.02,
+          "net_block_only": 5525.78
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 10.0,
+          "net": 5707.02,
+          "net_block_only": 5465.78
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 25.0,
+          "net": 5617.02,
+          "net_block_only": 5375.78
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 50.0,
+          "net": 5467.02,
+          "net_block_only": 5225.78
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 100.0,
+          "net": 5167.02,
+          "net_block_only": 4925.78
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 0.0,
+          "net": 5419.02,
+          "net_block_only": 5177.78
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 10.0,
+          "net": 5359.02,
+          "net_block_only": 5117.78
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 25.0,
+          "net": 5269.02,
+          "net_block_only": 5027.78
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 50.0,
+          "net": 5119.02,
+          "net_block_only": 4877.78
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 100.0,
+          "net": 4819.02,
+          "net_block_only": 4577.78
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 0.0,
+          "net": 4839.02,
+          "net_block_only": 4597.78
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 10.0,
+          "net": 4779.02,
+          "net_block_only": 4537.78
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 25.0,
+          "net": 4689.02,
+          "net_block_only": 4447.78
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 50.0,
+          "net": 4539.02,
+          "net_block_only": 4297.78
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 100.0,
+          "net": 4239.02,
+          "net_block_only": 3997.7799999999997
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 0.0,
+          "net": 3679.0200000000004,
+          "net_block_only": 3437.7799999999997
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 10.0,
+          "net": 3619.0200000000004,
+          "net_block_only": 3377.7799999999997
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 25.0,
+          "net": 3529.0200000000004,
+          "net_block_only": 3287.7799999999997
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 50.0,
+          "net": 3379.0200000000004,
+          "net_block_only": 3137.7799999999997
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 100.0,
+          "net": 3079.0200000000004,
+          "net_block_only": 2837.7799999999997
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 0.0,
+          "net": 199.02000000000044,
+          "net_block_only": -42.220000000000255
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 10.0,
+          "net": 139.02000000000044,
+          "net_block_only": -102.22000000000025
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 25.0,
+          "net": 49.02000000000044,
+          "net_block_only": -192.22000000000025
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 50.0,
+          "net": -100.97999999999956,
+          "net_block_only": -342.22000000000025
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 100.0,
+          "net": -400.97999999999956,
+          "net_block_only": -642.2200000000003
+        }
+      ],
+      "ood_rows": 1,
+      "ood_only_alerts": 0
+    },
+    "ci95": {
+      "recall_known_frauds": {
+        "point": 0.8051948051948052,
+        "ci95": [
+          0.7124506578947368,
+          0.8888888888888888
+        ],
+        "se": 0.04686102439869013,
+        "B": 1000,
+        "n_nan": 0
+      },
+      "recall_known_frauds_block": {
+        "point": 0.7532467532467533,
+        "ci95": [
+          0.648629615531024,
+          0.8461805555555555
+        ],
+        "se": 0.05030683350998282,
+        "B": 1000,
+        "n_nan": 0
+      },
+      "block_precision": {
+        "point": 0.90625,
+        "ci95": [
+          0.8306896551724139,
+          0.9705988917306053
+        ],
+        "se": 0.03642698890988762,
+        "B": 1000,
+        "n_nan": 0
+      },
+      "alert_precision": {
+        "point": 0.5344827586206896,
+        "ci95": [
+          0.4435483870967742,
+          0.6181852879944483
+        ],
+        "se": 0.04577292517513104,
+        "B": 1000,
+        "n_nan": 0
+      },
+      "alerts_per_1000": {
+        "point": 1.9352040305628775,
+        "ci95": [
+          1.584865369857529,
+          2.30264255446932
+        ],
+        "se": 0.1807639784596789,
+        "B": 1000,
+        "n_nan": 0
+      },
+      "amount_recall": {
+        "point": 0.714440364852843,
+        "ci95": [
+          0.4269939066409103,
+          0.9595586186280546
+        ],
+        "se": 0.13781567863416772,
+        "B": 1000,
+        "n_nan": 0
+      },
+      "net_savings": {
+        "point": 5359.02,
+        "ci95": [
+          1768.7367500000007,
+          9508.644749999998
+        ],
+        "se": 2037.7738117160297,
+        "B": 1000,
+        "n_nan": 0
+      },
+      "net_savings_block_only": {
+        "point": 5117.78,
+        "ci95": [
+          1617.3375,
+          9338.276499999998
+        ],
+        "se": 2015.914120957751,
+        "B": 1000,
+        "n_nan": 0
+      }
+    },
+    "ci_note": "bootstrap over test rows, conditional on the val-fitted thresholds",
+    "expected_alerts_per_1000_val": 1.7119997204898416,
+    "alert_rate_check": {
+      "expected_alerts": 102.62068724560208,
+      "observed_alerts": 116,
+      "ratio": 1.130376370627661,
+      "p_upper": 0.10343314870822891,
+      "p_lower": 0.9126013212236387
+    }
+  },
+  "bootstrap": {
+    "B": 1000,
+    "seed": 42,
+    "method": "row resampling (percentile CI), the same resamples for every statistic, so model differences are paired"
+  },
+  "notes": [
+    "selftest rows: raw_score = booster.predict(features_from_raw(raw_row(inputs)), raw_score=True, num_threads=1)[0]; p = Platt.__call__ on a 1-element float64 array; decision = Policy.decide(p, ood)",
+    "metrics.test is null by design: test is scored once after freezing by `fraudrt evaluate` (reports/metrics/eval_ulb.json); nothing flows back into the artifact"
+  ],
+  "explanations": {
+    "global_mean_abs_shap": {
+      "v14": 0.7308378188143264,
+      "v4": 0.499223776271367,
+      "v8": 0.39398546052984956,
+      "v12": 0.35693253947073567,
+      "log1p_amount": 0.3396970253082712,
+      "v26": 0.3297696473404464,
+      "v22": 0.30249634561015704,
+      "v24": 0.2816357291113772,
+      "v11": 0.2807456456011837,
+      "v21": 0.24958730468067167,
+      "v5": 0.23363667811238456,
+      "v18": 0.22254373382459908,
+      "v7": 0.22091905097696402,
+      "v15": 0.20778444577184424,
+      "v19": 0.20738818202538578,
+      "v1": 0.197723065524393,
+      "v25": 0.1687385354458578,
+      "v28": 0.15736961577608444,
+      "v13": 0.15312980498465725,
+      "v3": 0.15161293697986422,
+      "v23": 0.13902861731658167,
+      "v20": 0.13779808239873956,
+      "v16": 0.120267956908893,
+      "v10": 0.11809935241468907,
+      "v9": 0.11014352072086778,
+      "v2": 0.10054464823941944,
+      "v17": 0.09656412904074457,
+      "v6": 0.09309544395745217,
+      "v27": 0.07770844489410225
+    },
+    "rows": 59942,
+    "units": "raw margin (log-odds), exact TreeSHAP via pred_contrib on the test rows"
+  },
+  "unsupervised": {
+    "isolation_forest": {
+      "pr_auc": 0.03744753358427388,
+      "roc_auc": 0.9498134872727706
+    },
+    "mahalanobis": {
+      "pr_auc": 0.03774659081169896,
+      "roc_auc": 0.9539652529880542
+    },
+    "note": "fitted on train features without labels; reported only"
+  },
+  "random_cv": {
+    "method": "StratifiedKFold(5, shuffle=True, random_state=42) over all 284807 rows; frozen config {'num_leaves': 15, 'min_data_in_leaf': 20, 'scale_pos_weight': 1} and k=858; reported only",
+    "fold_pr_auc": [
+      0.8471305442291507,
+      0.8943711927919833,
+      0.8718094117948987,
+      0.8501425353647315,
+      0.8253332926760797
+    ],
+    "mean_pr_auc": 0.8577573953713689,
+    "sd_pr_auc": 0.026269125512848497,
+    "seconds": 30.816131209023297
+  },
+  "incumbent": null,
+  "limitations": [
+    "No entity features: there are no customer, card or merchant ids, so no velocity features.",
+    "Recall is recall of KNOWN frauds; frauds that were never labelled cannot be counted.",
+    "Policy-metric CIs are conditional on the val-fitted thresholds (threshold uncertainty excluded).",
+    "Cost model is illustrative: $5 per alert reviewed, $10 per false block; REVIEW is assumed to hold the payment until an analyst decides (the BLOCK-only variant drops that assumption).",
+    "Val metrics are in-sample to selection (val chose the config, k, Platt and thresholds).",
+    "The ULB test set is a single 8-hour evening window (hours 40-48) with 77 frauds: CIs are wide and one evening may not represent other times of day.",
+    "Planning looked at the ULB test window (e.g. the hour-feature check), so the test window is not pristine even though every choice in this pipeline used train/val only."
+  ],
+  "planning_check": {
+    "num_leaves": {
+      "expected": 15,
+      "observed": 15.0,
+      "diff": 0.0,
+      "tolerance": 0,
+      "ok": true
+    },
+    "k": {
+      "expected": 858,
+      "observed": 858.0,
+      "diff": 0.0,
+      "tolerance": 0,
+      "ok": true
+    },
+    "val_pr_auc": {
+      "expected": 0.775,
+      "observed": 0.7747099182348898,
+      "diff": -0.0002900817651102505,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    "test_pr_auc": {
+      "expected": 0.801,
+      "observed": 0.8012948929118292,
+      "diff": 0.0002948929118291588,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    "test_roc_auc": {
+      "expected": 0.98,
+      "observed": 0.9804772860147453,
+      "diff": 0.00047728601474528176,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    "lr_test_pr_auc": {
+      "expected": 0.75,
+      "observed": 0.7520708306409408,
+      "diff": 0.002070830640940824,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    "delta_pr_auc": {
+      "expected": 0.05,
+      "observed": 0.04922406227088838,
+      "diff": -0.0007759377291116226,
+      "tolerance": 0.01,
+      "ok": true
+    },
+    "platt_a": {
+      "expected": 0.671,
+      "observed": 0.671226198516555,
+      "diff": 0.00022619851655492074,
+      "tolerance": 0.02,
+      "ok": true
+    },
+    "platt_b": {
+      "expected": -0.051,
+      "observed": -0.05107954633193224,
+      "diff": -7.954633193224536e-05,
+      "tolerance": 0.02,
+      "ok": true
+    },
+    "t_block": {
+      "expected": 0.584,
+      "observed": 0.5843139790468874,
+      "diff": 0.00031397904688745815,
+      "tolerance": 0.02,
+      "ok": true
+    },
+    "t_review": {
+      "expected": 0.024,
+      "observed": 0.024156436611488474,
+      "diff": 0.00015643661148847382,
+      "tolerance": 0.005,
+      "ok": true
+    },
+    "test_alerts": {
+      "expected": 115,
+      "observed": 116.0,
+      "diff": 1.0,
+      "tolerance": 10,
+      "ok": true
+    },
+    "test_alerts_per_1000": {
+      "expected": 1.9,
+      "observed": 1.9352040305628775,
+      "diff": 0.035204030562877575,
+      "tolerance": 0.2,
+      "ok": true
+    },
+    "test_block": {
+      "expected": 64,
+      "observed": 64.0,
+      "diff": 0.0,
+      "tolerance": 6,
+      "ok": true
+    },
+    "test_block_precision": {
+      "expected": 0.91,
+      "observed": 0.90625,
+      "diff": -0.003750000000000031,
+      "tolerance": 0.03,
+      "ok": true
+    },
+    "test_recall_known_frauds": {
+      "expected": 0.8,
+      "observed": 0.8051948051948052,
+      "diff": 0.0051948051948051965,
+      "tolerance": 0.03,
+      "ok": true
+    },
+    "val_expected_alerts_per_1000": {
+      "expected": 1.76,
+      "observed": 1.7119997204898416,
+      "diff": -0.048000279510158395,
+      "tolerance": 0.1,
+      "ok": true
+    },
+    "unsupervised_best_pr_auc": {
+      "expected": 0.04,
+      "observed": 0.03774659081169896,
+      "diff": -0.0022534091883010393,
+      "tolerance": 0.03,
+      "ok": true
+    },
+    "random_cv_pr_auc": {
+      "expected": 0.86,
+      "observed": 0.8577573953713689,
+      "diff": -0.0022426046286311285,
+      "tolerance": 0.02,
+      "ok": true
+    }
+  },
+  "figures": [
+    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/model_ulb_pr.png",
+    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/model_ulb_reliability.png"
+  ],
+  "seconds": 62.405626541003585
+}

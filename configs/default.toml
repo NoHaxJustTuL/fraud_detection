@@ -1,0 +1,53 @@
+# fraudrt default configuration. Relative paths are resolved against the project root
+# (the parent of this configs/ directory). CLI flags override these values.
+
+[server]
+host = "127.0.0.1"
+port = 8000
+model = "zenodo_v7-latest"
+timeout_graceful_shutdown = 3
+
+[paths]
+raw = "data/raw"
+processed = "data/processed"
+models = "models"
+db = "var/fraudrt.sqlite"
+reports = "reports"
+
+[audit]
+# Audit-sample base inclusion probability over ALLOW traffic, per dataset.
+near_miss_rate = 0.05   # inclusion probability for ALLOW rows with s >= near_miss_frac * t_review
+near_miss_frac = 0.25
+
+[audit.base_rate]
+ulb = 0.0001
+zenodo_v7 = 0.002
+
+[replay]
+batch_max = 200
+batch_interval_ms = 100
+oracle_delay_event_s = 1800
+
+[replay.speed]
+zenodo_v7 = 720
+ulb = 60
+
+[monitor]
+window_n = 1000
+min_n_alarm = 200
+psi_warn = 0.10
+psi_alarm = 0.25
+poisson_p = 1e-3
+snapshot_s = 5
+
+[writer]
+max_batch = 1000
+flush_ms = 20
+queue_max = 100000
+fail_closed_frac = 0.8
+
+[sse]
+ring = 2000
+client_queue = 1000
+tx_rate = 10
+ping_s = 15

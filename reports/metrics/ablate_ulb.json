@@ -1,0 +1,848 @@
+{
+  "dataset": "ulb",
+  "model_id": "ulb-lgbm-20261223T164915Z",
+  "generated_at": 1798047289.726961,
+  "label": "POST-HOC STRESS TESTS: every variant is trained on the train split with the frozen configuration (LightGBM grid choice and k rounds; LR choice from baseline_lr.json) and evaluated on the TEST split, as in planning. They probe the data and the pipeline; they did not choose anything and do not feed back into the frozen artifacts.",
+  "suite": "full",
+  "plan": {
+    "families": [
+      "reference",
+      "label_flip",
+      "is_unbalance",
+      "hour",
+      "smote"
+    ],
+    "named_drop": [
+      "v12",
+      "v14",
+      "v17",
+      "log1p_amount"
+    ],
+    "key_top": 12,
+    "key_noise_sd": 2.0,
+    "drop_top": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "noise_sd": [
+      0.5,
+      1.0,
+      1.5,
+      2.0,
+      3.0,
+      4.0
+    ],
+    "noise_seeds": 3,
+    "shuffle_seeds": 3,
+    "flip_fracs": [
+      0.2,
+      0.5
+    ],
+    "flip_seeds": 3,
+    "learning_curve": [
+      1,
+      2,
+      3,
+      5,
+      10,
+      20,
+      30,
+      40
+    ],
+    "lc_draws": 10,
+    "lc_exhaustive_single": true,
+    "smote_k": 5,
+    "smote_ratio": 1.0,
+    "ci_families": [
+      "reference",
+      "label_flip",
+      "is_unbalance",
+      "hour",
+      "smote"
+    ],
+    "rounds": null,
+    "checks": "ulb"
+  },
+  "setup": {
+    "lgbm": {
+      "params": {
+        "objective": "binary",
+        "learning_rate": 0.05,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 0.8,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0,
+        "metric": [
+          "average_precision",
+          "binary_logloss"
+        ],
+        "deterministic": true,
+        "force_row_wise": true,
+        "seed": 42,
+        "verbose": -1,
+        "num_leaves": 15,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 1,
+        "num_threads": 4
+      },
+      "rounds": 858,
+      "artifact_k": 858,
+      "rounds_note": "the artifact's k (frozen)"
+    },
+    "lr": {
+      "C": 1.0,
+      "class_weight": "balanced",
+      "max_iter": 1000,
+      "source": "baseline_lr.json choice (StandardScaler refitted on each variant's train rows)"
+    },
+    "train": {
+      "rows": 167622,
+      "frauds": 360
+    },
+    "test": {
+      "rows": 59942,
+      "frauds": 77,
+      "base_rate": 0.0012845750892529445
+    },
+    "noise": "N(0, (sd x train SD_j)^2) added to every feature of train AND test rows",
+    "label_flip": "one-sided: round(frac x train frauds) frauds relabelled 0; legit labels untouched",
+    "learning_curve": "all legit train rows + k train frauds; k = 1 exhaustive, other k random draws",
+    "bootstrap": {
+      "B": 1000,
+      "seed": 42,
+      "families": [
+        "reference",
+        "label_flip",
+        "is_unbalance",
+        "hour",
+        "smote"
+      ],
+      "method": "test-row resampling; deltas vs the reference refit are paired"
+    }
+  },
+  "feature_rank": {
+    "method": "univariate separation max(AUC, 1 - AUC) on the TRAIN split (stable on ties)",
+    "ranking": [
+      {
+        "rank": 1,
+        "feature": "v14",
+        "auc": 0.043563291921257276,
+        "separation": 0.9564367080787427
+      },
+      {
+        "rank": 2,
+        "feature": "v12",
+        "auc": 0.054962723152897845,
+        "separation": 0.9450372768471021
+      },
+      {
+        "rank": 3,
+        "feature": "v4",
+        "auc": 0.9446741572436589,
+        "separation": 0.9446741572436589
+      },
+      {
+        "rank": 4,
+        "feature": "v3",
+        "auc": 0.0681203075946054,
+        "separation": 0.9318796924053946
+      },
+      {
+        "rank": 5,
+        "feature": "v11",
+        "auc": 0.9256477030712961,
+        "separation": 0.9256477030712961
+      },
+      {
+        "rank": 6,
+        "feature": "v10",
+        "auc": 0.07705756703720976,
+        "separation": 0.9229424329627902
+      },
+      {
+        "rank": 7,
+        "feature": "v2",
+        "auc": 0.882955665695469,
+        "separation": 0.882955665695469
+      },
+      {
+        "rank": 8,
+        "feature": "v16",
+        "auc": 0.1286403134669627,
+        "separation": 0.8713596865330373
+      },
+      {
+        "rank": 9,
+        "feature": "v7",
+        "auc": 0.14134988155641381,
+        "separation": 0.8586501184435862
+      },
+      {
+        "rank": 10,
+        "feature": "v9",
+        "auc": 0.15579762421962084,
+        "separation": 0.8442023757803792
+      },
+      {
+        "rank": 11,
+        "feature": "v17",
+        "auc": 0.1677595794488753,
+        "separation": 0.8322404205511247
+      },
+      {
+        "rank": 12,
+        "feature": "v1",
+        "auc": 0.17210738242996018,
+        "separation": 0.8278926175700398
+      },
+      {
+        "rank": 13,
+        "feature": "v18",
+        "auc": 0.20276964017861532,
+        "separation": 0.7972303598213847
+      },
+      {
+        "rank": 14,
+        "feature": "v6",
+        "auc": 0.22165946572177514,
+        "separation": 0.7783405342782248
+      },
+      {
+        "rank": 15,
+        "feature": "v5",
+        "auc": 0.22612091276626556,
+        "separation": 0.7738790872337344
+      },
+      {
+        "rank": 16,
+        "feature": "v21",
+        "auc": 0.7494234261883219,
+        "separation": 0.7494234261883219
+      },
+      {
+        "rank": 17,
+        "feature": "v27",
+        "auc": 0.6914476656051252,
+        "separation": 0.6914476656051252
+      },
+      {
+        "rank": 18,
+        "feature": "v19",
+        "auc": 0.6898912750322514,
+        "separation": 0.6898912750322514
+      },
+      {
+        "rank": 19,
+        "feature": "v8",
+        "auc": 0.667256642605945,
+        "separation": 0.667256642605945
+      },
+      {
+        "rank": 20,
+        "feature": "v20",
+        "auc": 0.6379809321105013,
+        "separation": 0.6379809321105013
+      },
+      {
+        "rank": 21,
+        "feature": "v28",
+        "auc": 0.621484988952794,
+        "separation": 0.621484988952794
+      },
+      {
+        "rank": 22,
+        "feature": "v15",
+        "auc": 0.4406843255889961,
+        "separation": 0.5593156744110039
+      },
+      {
+        "rank": 23,
+        "feature": "v24",
+        "auc": 0.4449861262237953,
+        "separation": 0.5550138737762047
+      },
+      {
+        "rank": 24,
+        "feature": "log1p_amount",
+        "auc": 0.4477798802676838,
+        "separation": 0.5522201197323162
+      },
+      {
+        "rank": 25,
+        "feature": "v22",
+        "auc": 0.5392970974346302,
+        "separation": 0.5392970974346302
+      },
+      {
+        "rank": 26,
+        "feature": "v23",
+        "auc": 0.466827259695036,
+        "separation": 0.533172740304964
+      },
+      {
+        "rank": 27,
+        "feature": "v26",
+        "auc": 0.5310791187212609,
+        "separation": 0.5310791187212609
+      },
+      {
+        "rank": 28,
+        "feature": "v13",
+        "auc": 0.48890199208427493,
+        "separation": 0.511098007915725
+      },
+      {
+        "rank": 29,
+        "feature": "v25",
+        "auc": 0.5009792355041127,
+        "separation": 0.5009792355041127
+      }
+    ]
+  },
+  "results": [
+    {
+      "family": "reference",
+      "name": "frozen config, all features (refit)",
+      "setting": null,
+      "seed": null,
+      "n_features": 29,
+      "train_rows": 167622,
+      "train_frauds": 360,
+      "lgbm_pr_auc": 0.8012948929118292,
+      "lgbm_roc_auc": 0.9804772860147453,
+      "lr_pr_auc": 0.7520708306409408,
+      "lr_roc_auc": 0.9822770063812408,
+      "lr_converged": true,
+      "lgbm_pr_auc_ci95": [
+        0.711331603604623,
+        0.8801307297662918
+      ],
+      "lr_pr_auc_ci95": [
+        0.6318871403693503,
+        0.8585298991640806
+      ],
+      "seconds": 6.2240470420219935
+    },
+    {
+      "family": "label_flip",
+      "name": "flip 20% of train frauds to 0",
+      "setting": 0.2,
+      "seed": 0,
+      "n_features": 29,
+      "train_rows": 167622,
+      "train_frauds": 288,
+      "lgbm_pr_auc": 0.81133738343988,
+      "lgbm_roc_auc": 0.9841927887530493,
+      "lr_pr_auc": 0.6696918857440922,
+      "lr_roc_auc": 0.9828234740286856,
+      "lr_converged": true,
+      "lgbm_pr_auc_ci95": [
+        0.7196322865430572,
+        0.8879727584682151
+      ],
+      "lgbm_delta_vs_reference": {
+        "point": 0.01004249052805084,
+        "ci95": [
+          -0.01123957542531794,
+          0.033580758882879314
+        ],
+        "ci_excludes_0": false
+      },
+      "lr_pr_auc_ci95": [
+        0.54441105504665,
+        0.7819769398783997
+      ],
+      "lr_delta_vs_reference": {
+        "point": -0.0823789448968486,
+        "ci95": [
+          -0.13613023439526112,
+          -0.041189497173280985
+        ],
+        "ci_excludes_0": true
+      },
+      "flipped": 72,
+      "seconds": 5.857598333968781
+    },
+    {
+      "family": "label_flip",
+      "name": "flip 20% of train frauds to 0",
+      "setting": 0.2,
+      "seed": 1,
+      "n_features": 29,
+      "train_rows": 167622,
+      "train_frauds": 288,
+      "lgbm_pr_auc": 0.7884278390836453,
+      "lgbm_roc_auc": 0.9762081566641827,
+      "lr_pr_auc": 0.6537916659363401,
+      "lr_roc_auc": 0.9763487327005241,
+      "lr_converged": true,
+      "lgbm_pr_auc_ci95": [
+        0.6956153170577719,
+        0.8673917733410467
+      ],
+      "lgbm_delta_vs_reference": {
+        "point": -0.012867053828183872,
+        "ci95": [
+          -0.03878435594433203,
+          0.008387507524322099
+        ],
+        "ci_excludes_0": false
+      },
+      "lr_pr_auc_ci95": [
+        0.5286574999872984,
+        0.7714311892797612
+      ],
+      "lr_delta_vs_reference": {
+        "point": -0.09827916470460074,
+        "ci95": [
+          -0.15074289434080684,
+          -0.05272120035400879
+        ],
+        "ci_excludes_0": true
+      },
+      "flipped": 72,
+      "seconds": 5.992883166996762
+    },
+    {
+      "family": "label_flip",
+      "name": "flip 20% of train frauds to 0",
+      "setting": 0.2,
+      "seed": 2,
+      "n_features": 29,
+      "train_rows": 167622,
+      "train_frauds": 288,
+      "lgbm_pr_auc": 0.7726634056018334,
+      "lgbm_roc_auc": 0.9778163204873302,
+      "lr_pr_auc": 0.6836845772277061,
+      "lr_roc_auc": 0.9794639670861169,
+      "lr_converged": true,
+      "lgbm_pr_auc_ci95": [
+        0.6705989981482593,
+        0.8510367127282213
+      ],
+      "lgbm_delta_vs_reference": {
+        "point": -0.028631487309995762,
+        "ci95": [
+          -0.06055090942157061,
+          -0.002812372064327731
+        ],
+        "ci_excludes_0": true
+      },
+      "lr_pr_auc_ci95": [
+        0.5628020916715886,
+        0.7889784693445416
+      ],
+      "lr_delta_vs_reference": {
+        "point": -0.06838625341323468,
+        "ci95": [
+          -0.10804159835289202,
+          -0.0370458493053024
+        ],
+        "ci_excludes_0": true
+      },
+      "flipped": 72,
+      "seconds": 6.420005041989498
+    },
+    {
+      "family": "label_flip",
+      "name": "flip 50% of train frauds to 0",
+      "setting": 0.5,
+      "seed": 0,
+      "n_features": 29,
+      "train_rows": 167622,
+      "train_frauds": 180,
+      "lgbm_pr_auc": 0.7663111193899887,
+      "lgbm_roc_auc": 0.9703065663977716,
+      "lr_pr_auc": 0.5350156368882268,
+      "lr_roc_auc": 0.9534064198559313,
+      "lr_converged": true,
+      "lgbm_pr_auc_ci95": [
+        0.6719103430913652,
+        0.8501786231986505
+      ],
+      "lgbm_delta_vs_reference": {
+        "point": -0.034983773521840456,
+        "ci95": [
+          -0.06071324030206219,
+          -0.012653053777140058
+        ],
+        "ci_excludes_0": true
+      },
+      "lr_pr_auc_ci95": [
+        0.4146224509017027,
+        0.6653334253639621
+      ],
+      "lr_delta_vs_reference": {
+        "point": -0.21705519375271398,
+        "ci95": [
+          -0.29637038294485885,
+          -0.1425419555537357
+        ],
+        "ci_excludes_0": true
+      },
+      "flipped": 180,
+      "seconds": 5.36144345800858
+    },
+    {
+      "family": "label_flip",
+      "name": "flip 50% of train frauds to 0",
+      "setting": 0.5,
+      "seed": 1,
+      "n_features": 29,
+      "train_rows": 167622,
+      "train_frauds": 180,
+      "lgbm_pr_auc": 0.7830437813948656,
+      "lgbm_roc_auc": 0.9822583496850598,
+      "lr_pr_auc": 0.6788151164954795,
+      "lr_roc_auc": 0.9814179306035983,
+      "lr_converged": true,
+      "lgbm_pr_auc_ci95": [
+        0.6890375917970024,
+        0.8610198229878504
+      ],
+      "lgbm_delta_vs_reference": {
+        "point": -0.01825111151696357,
+        "ci95": [
+          -0.050944220585096754,
+          0.008726311799453792
+        ],
+        "ci_excludes_0": false
+      },
+      "lr_pr_auc_ci95": [
+        0.5521348282110353,
+        0.7872486644155849
+      ],
+      "lr_delta_vs_reference": {
+        "point": -0.07325571414546128,
+        "ci95": [
+          -0.11253877120554029,
+          -0.03598350731618597
+        ],
+        "ci_excludes_0": true
+      },
+      "flipped": 180,
+      "seconds": 5.668668041005731
+    },
+    {
+      "family": "label_flip",
+      "name": "flip 50% of train frauds to 0",
+      "setting": 0.5,
+      "seed": 2,
+      "n_features": 29,
+      "train_rows": 167622,
+      "train_frauds": 180,
+      "lgbm_pr_auc": 0.7320552176506596,
+      "lgbm_roc_auc": 0.9589301035555107,
+      "lr_pr_auc": 0.63462613137862,
+      "lr_roc_auc": 0.9733476078752951,
+      "lr_converged": true,
+      "lgbm_pr_auc_ci95": [
+        0.6283930055429607,
+        0.8219044680034975
+      ],
+      "lgbm_delta_vs_reference": {
+        "point": -0.06923967526116959,
+        "ci95": [
+          -0.11767647040617601,
+          -0.03246894035245744
+        ],
+        "ci_excludes_0": true
+      },
+      "lr_pr_auc_ci95": [
+        0.5095714824597058,
+        0.7477766172317427
+      ],
+      "lr_delta_vs_reference": {
+        "point": -0.11744469926232082,
+        "ci95": [
+          -0.17100404679610928,
+          -0.06790180105308607
+        ],
+        "ci_excludes_0": true
+      },
+      "flipped": 180,
+      "seconds": 6.15877358301077
+    },
+    {
+      "family": "is_unbalance",
+      "name": "LightGBM is_unbalance=True",
+      "setting": null,
+      "seed": null,
+      "n_features": 29,
+      "train_rows": 167622,
+      "train_frauds": 360,
+      "lgbm_pr_auc": 0.44643335106645177,
+      "lgbm_roc_auc": 0.8420547964521906,
+      "lr_pr_auc": null,
+      "lr_roc_auc": null,
+      "lgbm_pr_auc_by_rounds": {
+        "50": 0.1345610273613907,
+        "100": 0.20091257954387717,
+        "200": 0.2851593694440346,
+        "400": 0.39392757813387896,
+        "858": 0.44643335106645177
+      },
+      "lgbm_pr_auc_ci95": [
+        0.3352174114574469,
+        0.5723015051492729
+      ],
+      "lgbm_delta_vs_reference": {
+        "point": -0.35486154184537744,
+        "ci95": [
+          -0.4338978109929572,
+          -0.2534580927357307
+        ],
+        "ci_excludes_0": true
+      },
+      "note": "AP of an is_unbalance model depends strongly on the round count (see lgbm_pr_auc_by_rounds); the frozen k was chosen for the unweighted model",
+      "seconds": 6.66385758301476
+    },
+    {
+      "family": "hour",
+      "name": "+ hour-of-day feature",
+      "setting": null,
+      "seed": null,
+      "n_features": 30,
+      "train_rows": 167622,
+      "train_frauds": 360,
+      "lgbm_pr_auc": 0.7986510412455164,
+      "lgbm_roc_auc": 0.9794186269756302,
+      "lr_pr_auc": 0.7529556275211889,
+      "lr_roc_auc": 0.9837122703572214,
+      "lr_converged": true,
+      "lgbm_pr_auc_ci95": [
+        0.708408273845817,
+        0.8796683596127611
+      ],
+      "lgbm_delta_vs_reference": {
+        "point": -0.0026438516663127576,
+        "ci95": [
+          -0.01043635882019077,
+          0.005015888442394697
+        ],
+        "ci_excludes_0": false
+      },
+      "lr_pr_auc_ci95": [
+        0.6338190778639226,
+        0.8583949363957536
+      ],
+      "lr_delta_vs_reference": {
+        "point": 0.0008847968802481176,
+        "ci95": [
+          -0.0014193938520923543,
+          0.003366023292145309
+        ],
+        "ci_excludes_0": false
+      },
+      "note": "planning looked at the ULB test window in this check",
+      "seconds": 5.646927249967121
+    },
+    {
+      "family": "smote",
+      "name": "SMOTE k=5 to 1:1",
+      "setting": 1.0,
+      "seed": null,
+      "n_features": 29,
+      "train_rows": 334524,
+      "train_frauds": 167262,
+      "lgbm_pr_auc": 0.8019512793210937,
+      "lgbm_roc_auc": 0.9591149350107004,
+      "lr_pr_auc": 0.7499068615307047,
+      "lr_roc_auc": 0.9804783707063838,
+      "lr_converged": true,
+      "lgbm_pr_auc_ci95": [
+        0.7088831110150595,
+        0.8805934808724795
+      ],
+      "lgbm_delta_vs_reference": {
+        "point": 0.0006563864092644645,
+        "ci95": [
+          -0.02581667124228718,
+          0.031080669100111268
+        ],
+        "ci_excludes_0": false
+      },
+      "lr_pr_auc_ci95": [
+        0.6274760265683558,
+        0.8562812374826481
+      ],
+      "lr_delta_vs_reference": {
+        "point": -0.002163969110236086,
+        "ci95": [
+          -0.012678057926980823,
+          0.0047905294337485275
+        ],
+        "ci_excludes_0": false
+      },
+      "synthetic_rows": 166902,
+      "seconds": 9.114712000009604
+    }
+  ],
+  "summary": {
+    "reference": [
+      {
+        "name": "frozen config, all features (refit)",
+        "setting": null,
+        "n": 1,
+        "lgbm": {
+          "mean": 0.8012948929118292,
+          "median": 0.8012948929118292,
+          "min": 0.8012948929118292,
+          "max": 0.8012948929118292
+        },
+        "lr": {
+          "mean": 0.7520708306409408,
+          "median": 0.7520708306409408,
+          "min": 0.7520708306409408,
+          "max": 0.7520708306409408
+        }
+      }
+    ],
+    "label_flip": [
+      {
+        "name": "flip 20% of train frauds to 0",
+        "setting": 0.2,
+        "n": 3,
+        "lgbm": {
+          "mean": 0.790809542708453,
+          "median": 0.7884278390836453,
+          "min": 0.7726634056018334,
+          "max": 0.81133738343988
+        },
+        "lr": {
+          "mean": 0.6690560429693795,
+          "median": 0.6696918857440922,
+          "min": 0.6537916659363401,
+          "max": 0.6836845772277061
+        }
+      },
+      {
+        "name": "flip 50% of train frauds to 0",
+        "setting": 0.5,
+        "n": 3,
+        "lgbm": {
+          "mean": 0.7604700394785047,
+          "median": 0.7663111193899887,
+          "min": 0.7320552176506596,
+          "max": 0.7830437813948656
+        },
+        "lr": {
+          "mean": 0.6161522949207754,
+          "median": 0.63462613137862,
+          "min": 0.5350156368882268,
+          "max": 0.6788151164954795
+        }
+      }
+    ],
+    "is_unbalance": [
+      {
+        "name": "LightGBM is_unbalance=True",
+        "setting": null,
+        "n": 1,
+        "lgbm": {
+          "mean": 0.44643335106645177,
+          "median": 0.44643335106645177,
+          "min": 0.44643335106645177,
+          "max": 0.44643335106645177
+        },
+        "lr": null
+      }
+    ],
+    "hour": [
+      {
+        "name": "+ hour-of-day feature",
+        "setting": null,
+        "n": 1,
+        "lgbm": {
+          "mean": 0.7986510412455164,
+          "median": 0.7986510412455164,
+          "min": 0.7986510412455164,
+          "max": 0.7986510412455164
+        },
+        "lr": {
+          "mean": 0.7529556275211889,
+          "median": 0.7529556275211889,
+          "min": 0.7529556275211889,
+          "max": 0.7529556275211889
+        }
+      }
+    ],
+    "smote": [
+      {
+        "name": "SMOTE k=5 to 1:1",
+        "setting": 1.0,
+        "n": 1,
+        "lgbm": {
+          "mean": 0.8019512793210937,
+          "median": 0.8019512793210937,
+          "min": 0.8019512793210937,
+          "max": 0.8019512793210937
+        },
+        "lr": {
+          "mean": 0.7499068615307047,
+          "median": 0.7499068615307047,
+          "min": 0.7499068615307047,
+          "max": 0.7499068615307047
+        }
+      }
+    ]
+  },
+  "key_ablations": [],
+  "first_k_below_0.9": null,
+  "planning_check": {
+    "reference_lgbm_pr_auc": {
+      "expected": 0.801,
+      "tolerance": 0.01,
+      "observed": 0.8012948929118292,
+      "ok": true,
+      "diff": 0.0002948929118291588
+    },
+    "reference_lr_pr_auc": {
+      "expected": 0.75,
+      "tolerance": 0.01,
+      "observed": 0.7520708306409408,
+      "ok": true,
+      "diff": 0.002070830640940824
+    },
+    "is_unbalance_lgbm_pr_auc": {
+      "expected": 0.35,
+      "tolerance": 0.1,
+      "observed": 0.44643335106645177,
+      "ok": true,
+      "diff": 0.09643335106645179
+    },
+    "hour_lgbm_pr_auc": {
+      "expected": 0.802,
+      "tolerance": 0.01,
+      "observed": 0.7986510412455164,
+      "ok": true,
+      "diff": -0.0033489587544835997
+    },
+    "hour_minus_reference_lgbm": {
+      "min": -0.01,
+      "max": 0.01,
+      "observed": -0.0026438516663127576,
+      "ok": true,
+      "planning": "0.8014 vs 0.8020 (no gain)"
+    }
+  },
+  "figures": [
+    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/ablate_ulb_summary.png"
+  ],
+  "seconds": 64.30167408304987
+}

@@ -1,0 +1,768 @@
+{
+  "dataset": "ulb",
+  "model_id": "ulb-lgbm-20261223T164915Z",
+  "artifact": "/Users/tul/Documents/university/third-year/fraud_detection/models/ulb-lgbm-20261223T164915Z",
+  "created_at": 1798044555.8476548,
+  "quick": false,
+  "protocol": "every choice uses train/val only; test is scored once by `fraudrt evaluate` after freezing",
+  "split": {
+    "train": {
+      "rows": 167622,
+      "frauds": 360,
+      "start": 1377993600,
+      "end": 1378112400
+    },
+    "val": {
+      "rows": 57243,
+      "frauds": 55,
+      "start": 1378112400,
+      "end": 1378137600
+    },
+    "test": {
+      "rows": 59942,
+      "frauds": 77,
+      "start": 1378137600,
+      "end": 1378166400
+    }
+  },
+  "features": [
+    "v1",
+    "v2",
+    "v3",
+    "v4",
+    "v5",
+    "v6",
+    "v7",
+    "v8",
+    "v9",
+    "v10",
+    "v11",
+    "v12",
+    "v13",
+    "v14",
+    "v15",
+    "v16",
+    "v17",
+    "v18",
+    "v19",
+    "v20",
+    "v21",
+    "v22",
+    "v23",
+    "v24",
+    "v25",
+    "v26",
+    "v27",
+    "v28",
+    "log1p_amount"
+  ],
+  "lgbm": {
+    "base_params": {
+      "objective": "binary",
+      "learning_rate": 0.05,
+      "feature_fraction": 0.8,
+      "bagging_fraction": 0.8,
+      "bagging_freq": 1,
+      "lambda_l2": 1.0,
+      "metric": [
+        "average_precision",
+        "binary_logloss"
+      ],
+      "deterministic": true,
+      "force_row_wise": true,
+      "seed": 42,
+      "verbose": -1
+    },
+    "grid": [
+      {
+        "num_leaves": 15,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 0.7765956115535407,
+        "best_ap_iteration": 1494,
+        "k": 858,
+        "val_ap_at_k": 0.7747099182348898,
+        "val_logloss_at_k": 0.0025787187446778153,
+        "min_val_logloss": 0.002318388399802611,
+        "k_at_cap": false,
+        "chosen": true
+      },
+      {
+        "num_leaves": 15,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 0.7617807045671593,
+        "best_ap_iteration": 1500,
+        "k": 1366,
+        "val_ap_at_k": 0.7598006140229596,
+        "val_logloss_at_k": 0.0030392274264047173,
+        "min_val_logloss": 0.0025774081884706573,
+        "k_at_cap": false,
+        "chosen": false
+      },
+      {
+        "num_leaves": 15,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 0.774903948061929,
+        "best_ap_iteration": 1480,
+        "k": 772,
+        "val_ap_at_k": 0.7730707163669721,
+        "val_logloss_at_k": 0.0025676410575905606,
+        "min_val_logloss": 0.0023206847206470056,
+        "k_at_cap": false,
+        "chosen": false
+      },
+      {
+        "num_leaves": 15,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 0.7692763047521225,
+        "best_ap_iteration": 1484,
+        "k": 1204,
+        "val_ap_at_k": 0.7673199569750768,
+        "val_logloss_at_k": 0.002793740926840205,
+        "min_val_logloss": 0.002534896414627766,
+        "k_at_cap": false,
+        "chosen": false
+      },
+      {
+        "num_leaves": 31,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 0.7766486937362259,
+        "best_ap_iteration": 1500,
+        "k": 914,
+        "val_ap_at_k": 0.7749880452426574,
+        "val_logloss_at_k": 0.0027354300999148412,
+        "min_val_logloss": 0.002342295614045263,
+        "k_at_cap": false,
+        "chosen": false
+      },
+      {
+        "num_leaves": 31,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 0.7516310431239511,
+        "best_ap_iteration": 1459,
+        "k": 1045,
+        "val_ap_at_k": 0.7496477431946464,
+        "val_logloss_at_k": 0.003061803880735999,
+        "min_val_logloss": 0.0025564509499299637,
+        "k_at_cap": false,
+        "chosen": false
+      },
+      {
+        "num_leaves": 31,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 0.7741479179771931,
+        "best_ap_iteration": 1242,
+        "k": 686,
+        "val_ap_at_k": 0.7721565687907397,
+        "val_logloss_at_k": 0.0026107699564759134,
+        "min_val_logloss": 0.0022733619404492387,
+        "k_at_cap": false,
+        "chosen": false
+      },
+      {
+        "num_leaves": 31,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 0.7678706791761637,
+        "best_ap_iteration": 1420,
+        "k": 833,
+        "val_ap_at_k": 0.7660295614145284,
+        "val_logloss_at_k": 0.0027783337232319934,
+        "min_val_logloss": 0.0024799773651904247,
+        "k_at_cap": false,
+        "chosen": false
+      },
+      {
+        "num_leaves": 63,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 0.7704667376639316,
+        "best_ap_iteration": 1465,
+        "k": 728,
+        "val_ap_at_k": 0.7685465532394681,
+        "val_logloss_at_k": 0.0027884864787766704,
+        "min_val_logloss": 0.0023981445657650854,
+        "k_at_cap": false,
+        "chosen": false
+      },
+      {
+        "num_leaves": 63,
+        "min_data_in_leaf": 20,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 0.7536958669146706,
+        "best_ap_iteration": 1488,
+        "k": 1204,
+        "val_ap_at_k": 0.7521444922864571,
+        "val_logloss_at_k": 0.0031257066822405173,
+        "min_val_logloss": 0.0025932163703257004,
+        "k_at_cap": false,
+        "chosen": false
+      },
+      {
+        "num_leaves": 63,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 1,
+        "rounds": 1500,
+        "best_val_ap": 0.7687780611298627,
+        "best_ap_iteration": 1491,
+        "k": 758,
+        "val_ap_at_k": 0.7669625045606191,
+        "val_logloss_at_k": 0.002732904548795117,
+        "min_val_logloss": 0.002379342306976308,
+        "k_at_cap": false,
+        "chosen": false
+      },
+      {
+        "num_leaves": 63,
+        "min_data_in_leaf": 100,
+        "scale_pos_weight": 5,
+        "rounds": 1500,
+        "best_val_ap": 0.7593632494978847,
+        "best_ap_iteration": 1500,
+        "k": 931,
+        "val_ap_at_k": 0.7575893896749335,
+        "val_logloss_at_k": 0.002869219268298631,
+        "min_val_logloss": 0.0025151303694869722,
+        "k_at_cap": false,
+        "chosen": false
+      }
+    ],
+    "choice": {
+      "num_leaves": 15,
+      "min_data_in_leaf": 20,
+      "scale_pos_weight": 1
+    },
+    "k": 858,
+    "k_at_cap": false,
+    "max_rounds": 1500,
+    "chosen_best_val_ap": 0.7765956115535407,
+    "chosen_val_ap_at_k_lgb_metric": 0.7747099182348898,
+    "rules": {
+      "config": "within 0.002 of the best val AP: smallest num_leaves, then highest val AP",
+      "iteration": "lowest val log-loss among iterations within 0.002 of the best val AP"
+    },
+    "gain_importance": {
+      "v17": 23471.090301842894,
+      "v12": 7742.624332244508,
+      "v14": 3181.1102666063234,
+      "v4": 2073.3195400871336,
+      "v26": 789.3959858561866,
+      "v10": 752.9254697235301,
+      "log1p_amount": 723.2862617881037,
+      "v18": 716.654240812175,
+      "v21": 545.0937635237351,
+      "v8": 543.2307380679995,
+      "v28": 533.1446423544548,
+      "v16": 518.1689452859573,
+      "v20": 472.3433015253395,
+      "v27": 454.5901555949822,
+      "v3": 444.495239562355,
+      "v13": 396.0699895671569,
+      "v5": 384.70851155975834,
+      "v19": 384.3401132677682,
+      "v25": 328.1862517041154,
+      "v11": 320.7501840000041,
+      "v22": 320.13786957459524,
+      "v24": 318.6772324391641,
+      "v2": 303.3746270169504,
+      "v1": 301.1089366325177,
+      "v6": 289.1743579208851,
+      "v15": 287.7748002037406,
+      "v9": 275.9788508131169,
+      "v7": 275.04338835179806,
+      "v23": 259.7218239866197
+    },
+    "top_features": [
+      "v17",
+      "v12",
+      "v14",
+      "v4",
+      "v26",
+      "v10",
+      "log1p_amount",
+      "v18"
+    ],
+    "grid_seconds": 165.26545687502949
+  },
+  "baseline_lr": {
+    "choice": {
+      "C": 1.0,
+      "class_weight": "balanced"
+    },
+    "grid": [
+      {
+        "C": 0.01,
+        "class_weight": null,
+        "val_ap": 0.6324223745049814,
+        "n_iter": 14,
+        "converged": true
+      },
+      {
+        "C": 0.01,
+        "class_weight": "balanced",
+        "val_ap": 0.7146671211768334,
+        "n_iter": 24,
+        "converged": true
+      },
+      {
+        "C": 0.1,
+        "class_weight": null,
+        "val_ap": 0.6168830717809257,
+        "n_iter": 19,
+        "converged": true
+      },
+      {
+        "C": 0.1,
+        "class_weight": "balanced",
+        "val_ap": 0.7408567769035219,
+        "n_iter": 21,
+        "converged": true
+      },
+      {
+        "C": 1.0,
+        "class_weight": null,
+        "val_ap": 0.6007077156547839,
+        "n_iter": 18,
+        "converged": true
+      },
+      {
+        "C": 1.0,
+        "class_weight": "balanced",
+        "val_ap": 0.7442209452120341,
+        "n_iter": 19,
+        "converged": true
+      },
+      {
+        "C": 10.0,
+        "class_weight": null,
+        "val_ap": 0.5986383419875766,
+        "n_iter": 18,
+        "converged": true
+      },
+      {
+        "C": 10.0,
+        "class_weight": "balanced",
+        "val_ap": 0.744165053886504,
+        "n_iter": 19,
+        "converged": true
+      }
+    ]
+  },
+  "calibration": {
+    "method": "platt",
+    "a": 0.671226198516555,
+    "b": -0.05107954633193224
+  },
+  "policy": {
+    "t_block": 0.5843139790468874,
+    "t_review": 0.024156436611488474,
+    "k_star": 42,
+    "tp_at_k": 39,
+    "precision_at_k": 0.9285714285714286,
+    "review_slots": 57,
+    "review_cut": 98,
+    "n_val": 57243,
+    "expected_alerts_per_1000": 1.7119997204898416,
+    "target_precision": 0.9,
+    "min_k": 10,
+    "review_per_1000": 1.0
+  },
+  "audit": {
+    "base_rate": 0.0001,
+    "near_miss_rate": 0.05,
+    "near_miss_frac": 0.25,
+    "near_miss_threshold": 0.006039109152872119
+  },
+  "ood": {
+    "margin": 0.25,
+    "zero_padded_min": 3,
+    "val_ood_rows": 0
+  },
+  "metrics_val": {
+    "label": "in-sample to selection: val chose the grid config, the iteration k, the Platt parameters and the policy thresholds, so these val metrics are optimistic",
+    "lgbm": {
+      "pr_auc": 0.7747099182348898,
+      "roc_auc": 0.9793294206667641,
+      "oracle_recall_at_precision_0.9": {
+        "recall": 0.7090909090909091,
+        "precision": 0.9285714285714286,
+        "n_flagged": 42,
+        "oracle": true
+      }
+    },
+    "baseline_lr": {
+      "pr_auc": 0.744220945212034,
+      "roc_auc": 0.9686981375622349,
+      "oracle_recall_at_precision_0.9": {
+        "recall": 0.6,
+        "precision": 1.0,
+        "n_flagged": 33,
+        "oracle": true
+      }
+    },
+    "calibration": {
+      "brier": 0.0003233328766016127,
+      "log_loss": 0.002042086198620258,
+      "expected_frauds": 56.84149893745969,
+      "expected_frauds_ci95": [
+        43.0,
+        72.0
+      ],
+      "observed_frauds": 55,
+      "observed_in_ci": true,
+      "reliability": [
+        {
+          "bin": "[0, 0.0001)",
+          "n": 37314,
+          "mean_p": 4.256110704011079e-05,
+          "expected": 1.588125148094694,
+          "observed": 2,
+          "expected_ci95": [
+            0.0,
+            4.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.0001, 0.001)",
+          "n": 18161,
+          "mean_p": 0.00026485726275092596,
+          "expected": 4.810072748819566,
+          "observed": 5,
+          "expected_ci95": [
+            1.0,
+            10.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.001, 0.01)",
+          "n": 1611,
+          "mean_p": 0.0023106579137151936,
+          "expected": 3.722469898995177,
+          "observed": 4,
+          "expected_ci95": [
+            1.0,
+            8.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.01, 0.1)",
+          "n": 100,
+          "mean_p": 0.03048911213751284,
+          "expected": 3.048911213751284,
+          "observed": 3,
+          "expected_ci95": [
+            0.0,
+            7.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.1, 0.5)",
+          "n": 13,
+          "mean_p": 0.28225994556455986,
+          "expected": 3.6693792923392783,
+          "observed": 2,
+          "expected_ci95": [
+            0.0,
+            8.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.5, 0.9)",
+          "n": 12,
+          "mean_p": 0.7290890741241873,
+          "expected": 8.749068889490248,
+          "observed": 7,
+          "expected_ci95": [
+            3.0,
+            15.0
+          ],
+          "observed_in_ci": true
+        },
+        {
+          "bin": "[0.9, 1)",
+          "n": 32,
+          "mean_p": 0.9766709920615448,
+          "expected": 31.253471745969435,
+          "observed": 32,
+          "expected_ci95": [
+            21.0,
+            43.0
+          ],
+          "observed_in_ci": true
+        }
+      ]
+    },
+    "policy": {
+      "n": 57243,
+      "known_frauds": 55,
+      "confusion_by_tier": {
+        "BLOCK": {
+          "n": 42,
+          "frauds": 39,
+          "legit": 3,
+          "fraud_amount": 7079.38
+        },
+        "REVIEW": {
+          "n": 56,
+          "frauds": 4,
+          "legit": 52,
+          "fraud_amount": 10.83
+        },
+        "ALLOW": {
+          "n": 57145,
+          "frauds": 12,
+          "legit": 57133,
+          "fraud_amount": 4473.33
+        }
+      },
+      "alerts": 98,
+      "alerts_per_1000": 1.7119997204898416,
+      "alerts_per_event_day": 336.0,
+      "window_event_days": 0.2916666666666667,
+      "block": {
+        "n": 42,
+        "tp": 39,
+        "fp": 3,
+        "precision": 0.9285714285714286
+      },
+      "review": {
+        "n": 56,
+        "tp": 4,
+        "fp": 52
+      },
+      "alert_precision": 0.4387755102040816,
+      "recall_known_frauds": 0.7818181818181819,
+      "recall_known_frauds_block": 0.7090909090909091,
+      "missed_known_frauds": 12,
+      "amount_recall": 0.6131522007966418,
+      "savings": {
+        "review_cost_per_alert": 5.0,
+        "false_block_cost": 10.0,
+        "known_fraud_amount": 11563.539999999999,
+        "prevented": 7090.209999999999,
+        "review_cost": 490.0,
+        "false_block_cost_total": 30.0,
+        "net": 6570.209999999999,
+        "block_only": {
+          "prevented": 7079.380000000001,
+          "net": 6559.380000000001
+        },
+        "assumptions": "net = prevented fraud amount - review_cost x alerts (REVIEW + BLOCK) - false_block_cost x legit BLOCKs; REVIEW holds the payment until an analyst decides, so frauds in REVIEW or BLOCK count as prevented. block_only counts only BLOCKed frauds as prevented, with the same costs. Amounts are the dataset's 'amount' units; fraud labels are known labels only."
+      },
+      "cost_sensitivity": [
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 0.0,
+          "net": 6992.209999999999,
+          "net_block_only": 6981.380000000001
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 10.0,
+          "net": 6962.209999999999,
+          "net_block_only": 6951.380000000001
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 25.0,
+          "net": 6917.209999999999,
+          "net_block_only": 6906.380000000001
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 50.0,
+          "net": 6842.209999999999,
+          "net_block_only": 6831.380000000001
+        },
+        {
+          "review_cost": 1.0,
+          "false_block_cost": 100.0,
+          "net": 6692.209999999999,
+          "net_block_only": 6681.380000000001
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 0.0,
+          "net": 6894.209999999999,
+          "net_block_only": 6883.380000000001
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 10.0,
+          "net": 6864.209999999999,
+          "net_block_only": 6853.380000000001
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 25.0,
+          "net": 6819.209999999999,
+          "net_block_only": 6808.380000000001
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 50.0,
+          "net": 6744.209999999999,
+          "net_block_only": 6733.380000000001
+        },
+        {
+          "review_cost": 2.0,
+          "false_block_cost": 100.0,
+          "net": 6594.209999999999,
+          "net_block_only": 6583.380000000001
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 0.0,
+          "net": 6600.209999999999,
+          "net_block_only": 6589.380000000001
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 10.0,
+          "net": 6570.209999999999,
+          "net_block_only": 6559.380000000001
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 25.0,
+          "net": 6525.209999999999,
+          "net_block_only": 6514.380000000001
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 50.0,
+          "net": 6450.209999999999,
+          "net_block_only": 6439.380000000001
+        },
+        {
+          "review_cost": 5.0,
+          "false_block_cost": 100.0,
+          "net": 6300.209999999999,
+          "net_block_only": 6289.380000000001
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 0.0,
+          "net": 6110.209999999999,
+          "net_block_only": 6099.380000000001
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 10.0,
+          "net": 6080.209999999999,
+          "net_block_only": 6069.380000000001
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 25.0,
+          "net": 6035.209999999999,
+          "net_block_only": 6024.380000000001
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 50.0,
+          "net": 5960.209999999999,
+          "net_block_only": 5949.380000000001
+        },
+        {
+          "review_cost": 10.0,
+          "false_block_cost": 100.0,
+          "net": 5810.209999999999,
+          "net_block_only": 5799.380000000001
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 0.0,
+          "net": 5130.209999999999,
+          "net_block_only": 5119.380000000001
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 10.0,
+          "net": 5100.209999999999,
+          "net_block_only": 5089.380000000001
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 25.0,
+          "net": 5055.209999999999,
+          "net_block_only": 5044.380000000001
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 50.0,
+          "net": 4980.209999999999,
+          "net_block_only": 4969.380000000001
+        },
+        {
+          "review_cost": 20.0,
+          "false_block_cost": 100.0,
+          "net": 4830.209999999999,
+          "net_block_only": 4819.380000000001
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 0.0,
+          "net": 2190.209999999999,
+          "net_block_only": 2179.380000000001
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 10.0,
+          "net": 2160.209999999999,
+          "net_block_only": 2149.380000000001
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 25.0,
+          "net": 2115.209999999999,
+          "net_block_only": 2104.380000000001
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 50.0,
+          "net": 2040.2099999999991,
+          "net_block_only": 2029.380000000001
+        },
+        {
+          "review_cost": 50.0,
+          "false_block_cost": 100.0,
+          "net": 1890.2099999999991,
+          "net_block_only": 1879.380000000001
+        }
+      ],
+      "ood_rows": 0,
+      "ood_only_alerts": 0
+    }
+  },
+  "selftest_rows": 7,
+  "notes": [
+    "selftest rows: raw_score = booster.predict(features_from_raw(raw_row(inputs)), raw_score=True, num_threads=1)[0]; p = Platt.__call__ on a 1-element float64 array; decision = Policy.decide(p, ood)",
+    "metrics.test is null by design: test is scored once after freezing by `fraudrt evaluate` (reports/metrics/eval_ulb.json); nothing flows back into the artifact"
+  ],
+  "seconds": 168.41442462499253,
+  "figures": [
+    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/model_ulb_iterations.png"
+  ]
+}

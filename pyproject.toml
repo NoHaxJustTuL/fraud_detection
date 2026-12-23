@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fraudrt"
+version = "0.1.0"
+description = "Realtime fraud-alert system for the Zenodo online-banking inference-log dataset, benchmarked on the ULB credit-card data"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+# The runtime is pinned by environment.yml / conda-osx-arm64.lock (conda-forge).
+# Install with: pip install -e . --no-deps --no-build-isolation
+dependencies = [
+    "numpy>=2.5",
+    "pandas>=3.0",
+    "pyarrow>=26",
+    "scikit-learn>=1.9",
+    "scipy>=1.18",
+    "lightgbm>=4.7",
+    "fastapi>=0.162",
+    "starlette>=1.10",
+    "uvicorn>=0.54",
+    "pydantic>=2.14",
+    "httpx>=0.28",
+    "anyio>=4.14",
+    "matplotlib>=3.11",
+]
+
+[project.scripts]
+fraudrt = "fraudrt.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+fraudrt = ["web/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "data: needs data/processed and trained models (run with: pytest -m data)",
+    "e2e: starts a real uvicorn server and needs data + models (run with: pytest -m e2e)",
+]
+# The last -m wins, so `pytest -m data` / `pytest -m e2e` override this default.
+addopts = "-q -m 'not e2e and not data'"
+filterwarnings = [
+    "ignore::DeprecationWarning:jupyter_client.*",
+    "ignore:.*CallSpec2.*",
+    "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning",
+]
