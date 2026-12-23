@@ -67,7 +67,14 @@ for _ in $(seq 1 150); do
 done
 [ -n "$URL" ] || { cat "$SERVE_LOG"; echo "error: the server did not become ready"; exit 1; }
 echo "dashboard: $URL/dashboard/"
-if [ "${DEMO_OPEN:-0}" = 1 ] && command -v open >/dev/null; then open "$URL/dashboard/"; fi
+if [ "${DEMO_OPEN:-0}" = 1 ]; then
+  if [ "$(uname -s)" = Darwin ]; then OPENER=open; else OPENER=xdg-open; fi
+  if command -v "$OPENER" >/dev/null; then
+    "$OPENER" "$URL/dashboard/" >/dev/null 2>&1 || echo "$OPENER failed: open the URL above yourself"
+  else
+    echo "$OPENER not found: open the URL above yourself"
+  fi
+fi
 pause "start the Zenodo replay"
 
 step "1. Zenodo test slice (--start $ZEN_START --limit $ZEN_LIMIT) at ${ZEN_SPEED}x; ULB model activated after ${SWAP_AFTER}s"
@@ -127,6 +134,8 @@ if command -v sqlite3 >/dev/null; then
   echo "   feedback rows: $(sqlite3 -readonly "$DB" 'SELECT COUNT(*) FROM feedback;' 2>/dev/null || echo '?')"
   sqlite3 -readonly -header -column "$DB" \
     "SELECT label_source, actor, label, COUNT(*) AS n FROM feedback GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;" || true
+else
+  echo "   (no sqlite3 command here; the export below lists the same rows)"
 fi
 echo "   export: $PYTHON -m fraudrt.cli feedback export --db $DB"
 echo "   scratch dir: $DEMO_DIR"

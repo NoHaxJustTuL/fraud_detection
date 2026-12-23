@@ -52,8 +52,10 @@ done
 # 2. link the raw downloads; fingerprint them to prove they are untouched afterwards
 mkdir -p "$COPY/data"
 ln -s "$ROOT/data/raw" "$COPY/data/raw"
-fingerprint() { (cd "$ROOT/data/raw" && find . -type f -exec stat -f '%N %z %m' {} + 2>/dev/null ||
-                 find . -type f -exec stat -c '%n %s %Y' {} +) | LC_ALL=C sort; }
+# name, size and mtime of every raw file. GNU stat is tried first: BSD stat rejects -c, whereas GNU `stat -f` means
+# "file system status" and would print the disk's free space, which changes during the run.
+if stat -c '%n' / >/dev/null 2>&1; then STAT_ARGS=(-c '%n %s %Y'); else STAT_ARGS=(-f '%N %z %m'); fi
+fingerprint() { (cd "$ROOT/data/raw" && find . -type f -exec stat "${STAT_ARGS[@]}" {} +) | LC_ALL=C sort; }
 RAW_BEFORE="$(fingerprint)"
 touch "$WORK/.started"
 
