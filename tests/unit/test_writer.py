@@ -214,19 +214,20 @@ def test_fail_closed_on_queue_threshold_then_recovers(tmp_path: Path):
     try:
         for i in range(5):
             w.submit("scored_tx", _tx(i))
-        assert not w.accepting  # 5 outstanding >= 0.5 * 10
-        with pytest.raises(WriterUnavailable, match="queue"):
-            w.submit("scored_tx", _tx(5))
+        assert not w.accepting and not w.accepts(1)  # 5 outstanding >= 0.5 * 10
+        w.submit_many("scored_tx", [_tx(i) for i in range(5, 10)])  # a request already let in uses the headroom
+        with pytest.raises(WriterUnavailable, match="queue full"):
+            w.submit("scored_tx", _tx(10))
         assert w.stats()["alive"] is True
     finally:
         lock.execute("COMMIT")
         lock.close()
     assert w.flush()
-    assert w.accepting
-    w.submit("scored_tx", _tx(6))
+    assert w.accepting and w.accepts(10) and not w.accepts(11)  # 11 ops never fit in queue_max = 10
+    w.submit("scored_tx", _tx(11))
     assert w.flush()
     assert [r["transaction_id"] for r in w.query("SELECT transaction_id FROM scored_tx ORDER BY rowid")] == [
-        "T00000", "T00001", "T00002", "T00003", "T00004", "T00006"]
+        *(f"T{i:05d}" for i in range(10)), "T00011"]
     w.close()
 
 
@@ -310,8 +311,10 @@ def test_integrity_errors_are_skipped_row_by_row(writer: DbWriter, caplog: pytes
     assert writer.query("SELECT COUNT(*) AS n FROM scored_tx WHERE transaction_id = 'T00011'") == [{"n": 1}]
 
 
-def test_unbindable_value_is_a_row_error_not_fatal(writer: DbWriter):
-    writer.submit("runs", {"run_id": "r1", "label": {1, 2}})  # a set cannot be bound
+@pytest.mark.parametrize("value", [{1, 2}, "\ud800", 2**70, {"k": {1, 2}}],
+                         ids=["unbindable", "lone-surrogate", "int-over-64-bits", "not-json"])
+def test_bad_value_is_a_row_error_not_fatal(writer: DbWriter, value):
+    writer.submit("runs", {"run_id": "r1", "label": value})
     writer.submit("runs", {"run_id": "r2", "label": "ok"})
     assert writer.flush()
     s = writer.stats()

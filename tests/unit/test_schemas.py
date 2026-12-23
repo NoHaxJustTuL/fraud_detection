@@ -8,7 +8,7 @@ import math
 import pytest
 from pydantic import ValidationError
 
-from fraudrt.serving.errors import sanitize
+from fraudrt.serving.errors import MAX_ERRORS, MAX_LOC_LEN, sanitize
 from fraudrt.serving.schemas import (
     EVENT_TIME_MAX,
     EVENT_TIME_MIN,
@@ -70,6 +70,11 @@ def test_non_finite_rejected_and_sanitized(value):
 def test_sanitize_normalizes_loc_and_truncates():
     out = sanitize([{"loc": ("body", 3, True, None), "msg": "m" * 1000, "type": "t", "ctx": {"x": math.nan}, "url": "u"}])
     assert out == [{"loc": ["body", 3, "True", "None"], "msg": "m" * 300, "type": "t"}]
+
+
+def test_sanitize_caps_errors_and_client_chosen_keys():
+    out = sanitize({"loc": ("body", f"{i}-" + "k" * 1000), "msg": "m", "type": "t"} for i in range(10_000))
+    assert len(out) == MAX_ERRORS == 50 and all(len(e["loc"][1]) == MAX_LOC_LEN for e in out)
 
 
 def test_other_bodies():

@@ -81,6 +81,12 @@ def test_activate_and_refuse(tmp_path, synthetic_artifact_path, audit_cfg):
     assert listing[good]["active"] is True and listing["synthetic-lgbm-badscore"]["active"] is False
 
 
+def test_artifact_without_md5_still_loads(tmp_path, synthetic_artifact_path, audit_cfg):
+    assert "model_md5" in load_artifact(synthetic_artifact_path).metadata
+    tampered_copy(synthetic_artifact_path, tmp_path, "synthetic-lgbm-old", lambda m: m.pop("model_md5"))
+    assert ModelRegistry(tmp_path, audit_cfg).load("synthetic-lgbm-old").booster.num_trees() == 30
+
+
 def test_list_includes_an_active_model_outside_the_dir(tmp_path, synthetic_artifact_path, audit_cfg):
     reg = ModelRegistry(tmp_path / "empty", audit_cfg)
     reg.activate(synthetic_artifact_path)

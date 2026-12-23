@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import csv
+import dataclasses
 import io
 
 import pytest
 
 from fraudrt.serving.alerts import FEEDBACK_COLUMNS
-from fraudrt.serving.audit_sampler import selection_u
+from fraudrt.serving.audit_sampler import AuditSampler, selection_u
 
 
 @pytest.fixture
@@ -99,6 +100,8 @@ def test_feedback_export_and_summary(client, post, make_tx, offline, ctx):
     rows = list(csv.DictReader(io.StringIO(r.text)))
     assert len(rows) == 3 and list(rows[0]) == list(FEEDBACK_COLUMNS) and rows[0]["sampling_weight"] == ""
     assert client.get("/v1/feedback/export", params={"run_id": "other"}).json()["n"] == 0
+    for bad in ("\u65e5", 'a"\r\nX-Injected: 1', ""):  # run_id goes into the Content-Disposition header
+        assert client.get("/v1/feedback/export", params={"format": "csv", "run_id": bad}).status_code == 422
     summary = client.get("/v1/feedback/summary").json()
     assert summary["run_id"] == run.run_id and summary["n_feedback"] == 3
     assert summary["by_source"] == {"ALERT_REVIEW": 3} and summary["by_actor"] == {"human": 2, "oracle": 1}
@@ -108,7 +111,7 @@ def test_feedback_export_and_summary(client, post, make_tx, offline, ctx):
     assert summary["audit"]["estimate"]["n_audited"] == 0
 
 
-def test_audit_alerts_and_their_feedback(client, post, make_tx, test_rows, ctx, offline):
+def test_audit_alerts_and_their_feedback(client, post, make_tx, test_rows, ctx, offline, monitor):
     """Every ALLOW row whose hash falls under pi becomes an AUDIT alert (the customer decision stays ALLOW)."""
     run_id = ctx.runs.current.run_id
     sampler = ctx.sampler
@@ -135,6 +138,37 @@ def test_audit_alerts_and_their_feedback(client, post, make_tx, test_rows, ctx, 
     assert fb["label_source"] == "AUDIT" and fb["sampling_weight"] == target["audit"]["weight"] and fb["label"] == 0
     est = client.get("/v1/feedback/summary").json()["audit"]
     assert est["selected"] == len(audits) and est["resolved"] == 1
-    assert est["estimate"]["n_audited"] == 1 and est["estimate"]["estimate"] == 0.0
+    assert est["estimate"]["n_audited"] == 1
     n_allow = sum(b["decision"] == "ALLOW" for b in results)
     assert sum(s["n"] for s in est["allow_population"]) == n_allow
+    # audits are not alerts to the monitor (its Poisson alert-rate test covers MODEL and OOD alerts only)
+    n_alerts = len(results) - n_allow
+    assert sum(o["n_alerts"] for o in monitor.observations) == n_alerts
+    assert sum(int(o["alert_mask"].sum()) for o in monitor.observations) == n_alerts
+    assert sum(o["n_audits"] for o in monitor.observations) == len(audits)
+
+
+def test_audit_estimate_is_null_until_every_audit_is_resolved(client, post, make_tx, ctx):
+    pi = 0.052  # 1 / (1 / pi) != pi: the strata must be keyed by the exact inclusion probability
+    assert 1.0 / (1.0 / pi) != pi
+    ctx.registry.active = dataclasses.replace(ctx.registry.active, sampler=AuditSampler(pi, pi, None))
+    out = post("/v1/score/batch", {"items": [make_tx(i) for i in range(500)]}).json()
+    n_allow = sum(x["body"]["decision"] == "ALLOW" for x in out["results"])
+    audits = [x["body"]["alert"]["alert_id"] for x in out["results"] if x["body"]["audit"]["selected"]]
+    assert len(audits) >= 2
+    post(f"/v1/alerts/{audits[0]}/resolve", {"resolution": "CONFIRMED_FRAUD", "analyst": "aud"})
+    audit = client.get("/v1/feedback/summary").json()["audit"]
+    est = audit["estimate"]
+    assert audit["complete"] is False and est["complete"] is False
+    assert [est[k] for k in ("estimate", "variance", "se", "ci95_normal")] == [None] * 4
+    assert (est["n_audited"], est["n_found"]) == (1, 1) and est["cp_upper_95"] > 0
+    assert [(s["estimate"], s["n_population"]) for s in est["strata"]] == [(None, n_allow)]
+    for alert_id in audits[1:]:
+        post(f"/v1/alerts/{alert_id}/resolve", {"resolution": "FALSE_POSITIVE", "analyst": "aud"})
+    audit = client.get("/v1/feedback/summary").json()["audit"]
+    est = audit["estimate"]
+    assert audit["complete"] is True and est["complete"] is True
+    assert est["estimate"] == pytest.approx(1 / pi) and est["se"] == pytest.approx((1 - pi) ** 0.5 / pi)
+    [stratum] = est["strata"]
+    assert (stratum["pi"], stratum["n_population"], stratum["n_audited"]) == (pi, n_allow, len(audits))
+    assert stratum["estimate"] == est["estimate"]

@@ -7,17 +7,18 @@ Order per request/batch (the realtime-service contract)::
     -> audit sampler (ALLOW only) -> reasons (pred_contrib, flagged rows only) -> AlertManager.create
     -> hub.publish("tx"/"alert") -> monitor.observe -> writer.submit("scored_tx")
 
-The writer is checked before any work, cached repeats included (503, fail closed). The hot path uses no
-pandas: one numpy row, ``num_threads=1`` and ``pred_contrib`` only for REVIEW/BLOCK/OOD/audit rows. A batch
-is scored with one vectorized predict; LightGBM scores rows independently, so every item gets bit-for-bit
-the same raw score, risk and decision it would get alone, and item order is preserved.
+The writer is checked before any work, cached repeats included (503, fail closed): it must accept, with room for
+every op the request can cause. The hot path uses no pandas: one numpy row, ``num_threads=1`` and
+``pred_contrib`` only for REVIEW/BLOCK/OOD/audit rows. A batch is scored with one vectorized
+predict; LightGBM scores rows independently, so every item gets bit-for-bit the same raw score, risk and
+decision it would get alone, and item order is preserved.
 
 Alert kind: decision >= REVIEW and the model alone would ALLOW (escalated only by OOD) -> ``OOD``;
 decision >= REVIEW otherwise -> ``MODEL``; ALLOW and audit-selected -> ``AUDIT``.
 
 ``service_time_ms`` runs from handler entry (``t_entry``) to the moment the response bodies are complete
 (decision, reasons, alert). The hand-offs after it (hub publish, monitor observe, writer enqueue) are O(us)
-and carry the value, so they are not included. A batch item carries the batch's amortized time (total / n).
+and carry the value, so they are not included. A batch item carries the batch's amortized time (total / items).
 ``decided_at`` is ``time.time()`` taken per row right after its decision.
 """
 
@@ -43,13 +44,15 @@ from fraudrt.serving.schemas import TRANSACTION_ADAPTER, TransactionIn
 log = logging.getLogger(__name__)
 
 BATCH_PATH = "/v1/score/batch"
+OPS_PER_TX = 3  # most writer ops one item can cause: alerts + alert_events + scored_tx
 _NO_FLAGS = "[]"
 
 
 def item_transaction_id(item: Any) -> str | None:
-    """Best-effort transaction_id of a rejected raw item (untrusted: only a str, truncated)."""
+    """Best-effort transaction_id of a rejected raw item (untrusted: only a str, truncated, and always
+    encodable: JSON ``"\\ud800"`` is a str that neither UTF-8 nor SQLite can store)."""
     tid = item.get("transaction_id") if isinstance(item, dict) else None
-    return tid[:64] if isinstance(tid, str) else None
+    return tid[:64].encode("utf-8", "replace").decode() if isinstance(tid, str) else None
 
 
 class ScoringService:
@@ -68,16 +71,17 @@ class ScoringService:
         self._allow_population: dict[str, dict[float, int]] = {}
 
     # --------------------------------------------------------------------------------- API
-    def ready(self) -> tuple[Any, Any]:
-        """(active model, current run); raises ServiceUnavailable (503) when scoring must not proceed."""
+    def ready(self, n_items: int = 1) -> tuple[Any, Any]:
+        """(active model, current run); raises ServiceUnavailable (503) when scoring ``n_items`` must not proceed."""
         model = self.registry.active
         if model is None:
             raise ServiceUnavailable("no model loaded")
         run = self.runs.current
         if run is None:
             raise ServiceUnavailable("no open run")
-        if not self.writer.accepting:
-            raise ServiceUnavailable("db writer not accepting (fail closed)")
+        if not self.writer.accepts(OPS_PER_TX * n_items):
+            raise ServiceUnavailable("db writer queue has no room for this request (fail closed)" if self.writer.accepting
+                                     else "db writer not accepting (fail closed)")
         return model, run
 
     def score_one(self, tx: TransactionIn, *, t_entry: float) -> dict:
@@ -101,7 +105,7 @@ class ScoringService:
         Duplicate ids inside one batch follow the cross-request rule: the same payload is a cached repeat of
         the first occurrence, a different payload is 409.
         """
-        model, run = self.ready()
+        model, run = self.ready(len(items))
         self.counters["batches"] += 1
         results: list[dict | None] = [None] * len(items)
         txs: list[TransactionIn] = []
@@ -115,7 +119,7 @@ class ScoringService:
             except ValidationError as exc:
                 detail = sanitize(exc.errors())
                 results[i] = {"status": 422, "detail": detail}
-                self.reject(path, item_transaction_id(item), detail)
+                self.reject(path, item_transaction_id(item), detail, n_errors=exc.error_count())
                 continue
             tid = tx.transaction_id
             phash = payload_hash(tx)
@@ -140,15 +144,16 @@ class ScoringService:
                 hashes.append(phash)
                 positions.append(i)
         if txs:
-            bodies = self._score(model, run, txs, hashes, raw_rows(txs), t_entry=t_entry, batch=True)
+            bodies = self._score(model, run, txs, hashes, raw_rows(txs), t_entry=t_entry, batch=True, n_items=len(items))
             for i, body in zip(positions, bodies):
                 results[i] = {"status": 200, "body": body}
             for i, k in repeats:
                 results[i] = {"status": 200, "body": {**bodies[k], "cached": True}}
         return results  # type: ignore[return-value]
 
-    def reject(self, path: str, transaction_id: str | None, errors: list[dict]) -> None:
-        """Record an input-layer-1 rejection (422): ``rejected`` hub event and a ``rejected_requests`` row."""
+    def reject(self, path: str, transaction_id: str | None, errors: list[dict], *, n_errors: int) -> None:
+        """Record an input-layer-1 rejection (422): ``rejected`` hub event and a ``rejected_requests`` row.
+        ``n_errors`` counts all of them; ``errors`` is the sanitized (capped) list."""
         self.counters["rejected"] += 1
         at = time.time()
         self.hub.publish("rejected", {"at": at, "path": path, "transaction_id": transaction_id, "errors": errors})
@@ -162,7 +167,7 @@ class ScoringService:
                     "at": at,
                     "path": path,
                     "transaction_id": transaction_id,
-                    "n_errors": len(errors),
+                    "n_errors": n_errors,
                     "errors": json.dumps(errors),
                 },
             )
@@ -186,6 +191,7 @@ class ScoringService:
         *,
         t_entry: float,
         batch: bool,
+        n_items: int = 1,
     ) -> list[dict]:
         n = len(txs)
         run_id = run.run_id
@@ -284,7 +290,7 @@ class ScoringService:
             )
 
         total_ms = (time.perf_counter() - t_entry) * 1000.0
-        per_row_ms = total_ms / n if batch else total_ms
+        per_row_ms = total_ms / n_items  # a batch's time is spread over all its items, cached and rejected ones too
         scored_rows: list[dict] = []
         for i, body in enumerate(bodies):
             body["service_time_ms"] = per_row_ms
@@ -334,7 +340,7 @@ class ScoringService:
             X=X,
             n_alerts=n_alerts,
             n_ood=n_ood,
-            service_ms_total=total_ms,
+            service_ms_total=per_row_ms * n,
             batch=batch,
             n_audits=sum(1 for r in rows if r[3]),
             event_time=np.fromiter((tx.event_time for tx in txs), dtype=np.float64, count=n),

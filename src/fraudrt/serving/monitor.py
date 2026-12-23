@@ -16,7 +16,7 @@
   time / n, weighted by n transactions) and ``http`` (server HTTP time of ``POST /v1/score`` from the
   middleware; ``POST /v1/score/batch`` goes to ``http_batch``). Each keeps n, max and a histogram on fixed
   log-spaced bins (:data:`LATENCY_EDGES_MS`, values clamped into the end bins) since the last reset, and
-  p50/p95/p99 over its last :data:`LATENCY_SAMPLES` samples.
+  p50/p95/p99 over its last ``latency_samples`` samples (``n_percentiles`` = the part of ``n`` they cover).
 * **Reset.** KPIs are per run, drift is per (run, model). A run start clears everything: windows, counters,
   throughput, latency and the PSI history. A model activation swaps the reference and the expected alert rate
   and clears the drift windows (score/feature/alert/OOD rings), but keeps the run's counters, throughput,
@@ -54,7 +54,6 @@ BANNER_LEVELS = {DRIFT_ALARM: "alarm", DRIFT_WARN: "warn", ALERT_RATE: "alarm", 
 OOD_RATE_MAX = 0.01
 N_TOP_FEATURES = 8
 HISTORY_LEN = 60
-LATENCY_SAMPLES = 10_000
 LATENCY_EDGES_MS: tuple[float, ...] = tuple(float(x) for x in 10.0 ** np.linspace(-2.0, 4.0, 25))  # 10 us .. 10 s
 THROUGHPUT_WINDOW_S = 10
 EVENT_SPAN_MIN_S = 600.0  # alerts per event-hour needs >= 10 event-minutes of traffic
@@ -65,7 +64,7 @@ class LatencyTrack:
     """n, max and a fixed log-binned histogram since reset, plus a ring of recent (value, weight) samples for
     weighted inverted-CDF percentiles."""
 
-    def __init__(self, samples: int = LATENCY_SAMPLES, edges: tuple[float, ...] = LATENCY_EDGES_MS) -> None:
+    def __init__(self, samples: int, edges: tuple[float, ...] = LATENCY_EDGES_MS) -> None:
         self._edges = edges
         self._values = np.zeros(samples, dtype=np.float64)
         self._weights = np.zeros(samples, dtype=np.int64)
@@ -91,13 +90,14 @@ class LatencyTrack:
 
     def summary(self) -> dict:
         p50 = p95 = p99 = None
+        covered = int(self._weights[: self._len].sum())
         if self._len:
             v, w = self._values[: self._len], self._weights[: self._len]
             order = np.argsort(v, kind="stable")
             cw = np.cumsum(w[order])
             idx = np.searchsorted(cw, np.array([0.50, 0.95, 0.99]) * cw[-1], side="left")
             p50, p95, p99 = (float(x) for x in v[order][np.minimum(idx, self._len - 1)])
-        return {"n": self.n, "p50": p50, "p95": p95, "p99": p99, "max": self.max,
+        return {"n": self.n, "n_percentiles": covered, "p50": p50, "p95": p95, "p99": p99, "max": self.max,
                 "hist": {"edges": list(self._edges), "counts": list(self.counts)}}
 
 
@@ -159,7 +159,8 @@ class Monitor:
         self._event_last: float | None = None
         self._t_first: float | None = None
         self._buckets: deque[list[int]] = deque()  # [epoch second, tx count]
-        self._latency = {k: LatencyTrack() for k in ("single", "batch_amortized", "http", "http_batch")}
+        samples = max(1, int(self.cfg.latency_samples))
+        self._latency = {k: LatencyTrack(samples) for k in ("single", "batch_amortized", "http", "http_batch")}
 
     def _set_reference(self, model_meta: dict) -> None:
         """The active model's score/feature references and expected alert rate."""
@@ -213,8 +214,8 @@ class Monitor:
         """Record one scored request/batch (hot path: appends only).
 
         ``p``: (n,) calibrated scores; ``X``: (n, 29) features in FEATURE_ORDER; ``n_alerts``: MODEL/OOD alerts
-        (not AUDIT); ``n_ood``: OOD-flagged rows; ``service_ms_total``: handler time of the request or batch.
-        Optional: ``n_audits`` (AUDIT alerts), ``event_time`` (scalar or (n,) array, for alerts per event-hour),
+        (not AUDIT); ``n_ood``: OOD-flagged rows; ``service_ms_total``: handler time of the request, or
+        the n rows' share of the batch's. Optional: ``n_audits`` (AUDIT alerts), ``event_time`` (scalar or (n,) array, for alerts per event-hour),
         ``alert_mask`` / ``ood_mask`` ((n,) bools, exact per-row flags; otherwise the counts are attributed to the
         first rows of the batch, which only matters when a batch straddles the window edge)."""
         p = np.asarray(p, dtype=np.float64).reshape(-1)
