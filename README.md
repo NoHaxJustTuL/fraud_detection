@@ -259,7 +259,7 @@ frauds". Policy CIs are conditional on the val-fitted thresholds.
 | LightGBM PR-AUC (15 leaves, k = 858 trees) | **0.801 [0.711, 0.880]** |
 | LR baseline PR-AUC (C = 1, balanced) | 0.752 [0.632, 0.859] |
 | ΔPR-AUC LightGBM − LR (paired) | +0.049 [-0.011, +0.123]: numerically better, not statistically established (paired 95% CI includes 0) |
-| LightGBM ROC-AUC | 0.980 [0.965, 0.993] |
+| ROC-AUC LightGBM / LR | 0.980 [0.965, 0.993] / 0.982 [0.967, 0.994] |
 | Val PR-AUC, LightGBM / LR (in-sample to selection) | 0.775 / 0.744 |
 | Random 5-fold CV PR-AUC (optimism check, not the protocol) | 0.858 |
 | IsolationForest / Mahalanobis PR-AUC (unsupervised, reported only) | 0.037 / 0.038 |
@@ -290,7 +290,7 @@ includes 0, so the difference is not statistically established. On ROC-AUC the t
 | Zenodo v7 test (12,741 rows, 19 known frauds) | value |
 |---|---|
 | PR-AUC LightGBM / LR / IsolationForest / Mahalanobis | 1.000 / 1.000 / 1.000 / 1.000 |
-| Trees (k) | 1500 (the 1,500-round cap: val AP is 1.0 throughout; reported, not tuned) |
+| Trees (k) | 1500 (the 1,500-round cap: val AP 1.000 at the cap, best 1.000; reported, not tuned) |
 | Policy: BLOCK / REVIEW | 19 (19 known frauds) / 3 (all labelled legit; those labels are unverified) |
 | Alerts vs val-expected | 22 vs 37.7 (lower-tail Poisson p = 0.004) |
 | Incumbent `fraud_probability` (agreement with logged labels, not a model comparison) | TP 18, FP 3, FN 1; AP 0.937 |
@@ -335,22 +335,22 @@ Source: `reports/metrics/transfer.json`.
 ### Realtime
 
 <!-- BEGIN generated:realtime -->
-Recorded run `replay-20261223T173612-5978d5`: the ULB test window (59,942 transactions) replayed at max speed, one POST /v1/score per transaction over loopback, with an SSE client and the oracle analyst attached. Setup: server (uvicorn, 1 worker), DB writer, SSE listener and the replay client in one process on one machine (loopback HTTP); shared GIL.
+Recorded run `replay-20261224T010104-4516cb`: the ULB test window (59,942 transactions) replayed at max speed, one POST /v1/score per transaction over loopback, with an SSE client and the oracle analyst attached. Setup: server (uvicorn, 1 worker), DB writer, SSE listener and the replay client in one process on one machine (loopback HTTP); shared GIL; Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39.
 
 | single-request latency, ms | n | p50 | p95 | p99 | target p95 |
 |---|---|---|---|---|---|
-| service time (handler entry → response ready) | 59,942 | 0.075 | 0.196 | 0.293 | ≤ 2 |
-| server HTTP time (ASGI middleware) | 59,942 | 0.184 | 0.247 | 0.301 | ≤ 5 |
-| loopback client time (httpx) | 59,942 | 0.565 | 1.181 | 1.468 | ≤ 10 |
-| decision → SSE receipt (alert events) | 126 | 0.523 | 0.992 | 1.192 | ≤ 50 |
+| service time (handler entry → response ready) | 59,942 | 0.235 | 0.396 | 0.540 | ≤ 2 |
+| server HTTP time (ASGI middleware) | 59,942 | 0.533 | 0.761 | 0.961 | ≤ 5 |
+| loopback client time (httpx) | 59,942 | 1.401 | 1.840 | 2.231 | ≤ 10 |
+| decision → SSE receipt (alert events) | 130 | 0.940 | 2.352 | 3.163 | ≤ 50 |
 | logged response_time_ms (includes network/DB; provenance unverified) | 56,961 | 372 | 449 | 480 | - |
 
 - **Not like for like.** The logged 372 ms mean (p95 449 ms) is the original system's logged response_time_ms (includes network/DB; provenance unverified). Ours is one machine over loopback. Only single-request latency is compared with it.
-- **Counts.** 59,942 of 59,942 requests returned 200; 59,942 scored_tx rows (writer flushed: True). Decisions: BLOCK 64, REVIEW 52, ALLOW 59,826. Alerts: MODEL 116, AUDIT 10.
+- **Counts.** 59,942 of 59,942 requests returned 200; 59,942 scored_tx rows (writer flushed: True). Decisions: BLOCK 64, REVIEW 52, ALLOW 59,826. Alerts: MODEL 116, AUDIT 14.
 - **Known frauds.** 62 of 77 alerted; 15 let through as ALLOW. Analyst-confirmed precision (simulated/manual, here the oracle): 0.534 (62 of 116).
-- **Throughput.** 1,317 tx/s in single mode (client, server and writer share one process). Batch pass: 13,433 tx/s, amortized service time p50 0.042 ms per transaction.
+- **Throughput.** 660 tx/s in single mode (client, server and writer share one process). Batch pass: 8,031 tx/s, amortized service time p50 0.055 ms per transaction.
 - **Online = offline.** 119,884 logged rows recomputed offline: max |diff| raw score 0.0, risk 0.0; decision agreement 1.0.
-- **Audit sample.** 10 audits in this run; Horvitz-Thompson estimate of missed frauds 0.0 (se 0.0) against the true 15. Too few audits to estimate anything: see the simulation below.
+- **Audit sample.** 14 audits in this run; Horvitz-Thompson estimate of missed frauds 0.0 (se 0.0) against the true 15. Too few audits to estimate anything: see the simulation below.
 - **Audit simulation.** Over 10,000 run_ids on ULB test, the mean HT estimate is 18.0 (Monte Carlo 95% interval 11.2 to 24.8) against the true 15 missed known frauds; a single run finds at least one fraud with probability 0.143. Expected audits per run: ULB test 12.1 (0.20 per 1,000), Zenodo test 29.4 (2.31 per 1,000).
 
 Source: `reports/metrics/run_ulb.json`, `reports/metrics/audit_sampling.json`.

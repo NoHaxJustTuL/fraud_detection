@@ -1,8 +1,8 @@
 {
   "dataset": "zenodo_v7",
-  "model_id": "zenodo_v7-lgbm-20261223T164937Z",
-  "artifact": "/Users/tul/Documents/university/third-year/fraud_detection/models/zenodo_v7-lgbm-20261223T164937Z",
-  "created_at": 1798044577.9185002,
+  "model_id": "zenodo_v7-lgbm-20261223T232917Z",
+  "artifact": "models/zenodo_v7-lgbm-20261223T232917Z",
+  "created_at": 1798068557.666775,
   "quick": false,
   "protocol": "every choice uses train/val only; test is scored once by `fraudrt evaluate` after freezing",
   "split": {
@@ -83,8 +83,8 @@
         "best_ap_iteration": 1,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 2.315196545752585e-06,
-        "min_val_logloss": 2.315196545752585e-06,
+        "val_logloss_at_k": 2.315196545752668e-06,
+        "min_val_logloss": 2.315196545752668e-06,
         "k_at_cap": true,
         "chosen": true
       },
@@ -97,8 +97,8 @@
         "best_ap_iteration": 2,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 7.790818678521651e-07,
-        "min_val_logloss": 7.790818678521651e-07,
+        "val_logloss_at_k": 7.790818678521831e-07,
+        "min_val_logloss": 7.790818678521831e-07,
         "k_at_cap": true,
         "chosen": false
       },
@@ -111,8 +111,8 @@
         "best_ap_iteration": 2,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 2.4098450701863896e-06,
-        "min_val_logloss": 2.4098450701863896e-06,
+        "val_logloss_at_k": 2.409845070186496e-06,
+        "min_val_logloss": 2.409845070186496e-06,
         "k_at_cap": true,
         "chosen": false
       },
@@ -125,8 +125,8 @@
         "best_ap_iteration": 2,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 9.268540783675196e-07,
-        "min_val_logloss": 9.268540783675196e-07,
+        "val_logloss_at_k": 9.26854078367492e-07,
+        "min_val_logloss": 9.26854078367492e-07,
         "k_at_cap": true,
         "chosen": false
       },
@@ -139,8 +139,8 @@
         "best_ap_iteration": 1,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 2.315196545752585e-06,
-        "min_val_logloss": 2.315196545752585e-06,
+        "val_logloss_at_k": 2.315196545752668e-06,
+        "min_val_logloss": 2.315196545752668e-06,
         "k_at_cap": true,
         "chosen": false
       },
@@ -153,8 +153,8 @@
         "best_ap_iteration": 2,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 7.790818678521651e-07,
-        "min_val_logloss": 7.790818678521651e-07,
+        "val_logloss_at_k": 7.790818678521831e-07,
+        "min_val_logloss": 7.790818678521831e-07,
         "k_at_cap": true,
         "chosen": false
       },
@@ -167,8 +167,8 @@
         "best_ap_iteration": 2,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 2.4098450701863896e-06,
-        "min_val_logloss": 2.4098450701863896e-06,
+        "val_logloss_at_k": 2.409845070186496e-06,
+        "min_val_logloss": 2.409845070186496e-06,
         "k_at_cap": true,
         "chosen": false
       },
@@ -181,8 +181,8 @@
         "best_ap_iteration": 2,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 9.268540783675196e-07,
-        "min_val_logloss": 9.268540783675196e-07,
+        "val_logloss_at_k": 9.26854078367492e-07,
+        "min_val_logloss": 9.26854078367492e-07,
         "k_at_cap": true,
         "chosen": false
       },
@@ -195,8 +195,8 @@
         "best_ap_iteration": 1,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 2.315196545752585e-06,
-        "min_val_logloss": 2.315196545752585e-06,
+        "val_logloss_at_k": 2.315196545752668e-06,
+        "min_val_logloss": 2.315196545752668e-06,
         "k_at_cap": true,
         "chosen": false
       },
@@ -209,8 +209,8 @@
         "best_ap_iteration": 2,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 7.790818678521651e-07,
-        "min_val_logloss": 7.790818678521651e-07,
+        "val_logloss_at_k": 7.790818678521831e-07,
+        "min_val_logloss": 7.790818678521831e-07,
         "k_at_cap": true,
         "chosen": false
       },
@@ -223,8 +223,8 @@
         "best_ap_iteration": 2,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 2.4098450701863896e-06,
-        "min_val_logloss": 2.4098450701863896e-06,
+        "val_logloss_at_k": 2.409845070186496e-06,
+        "min_val_logloss": 2.409845070186496e-06,
         "k_at_cap": true,
         "chosen": false
       },
@@ -237,8 +237,8 @@
         "best_ap_iteration": 2,
         "k": 1500,
         "val_ap_at_k": 1.0,
-        "val_logloss_at_k": 9.268540783675196e-07,
-        "min_val_logloss": 9.268540783675196e-07,
+        "val_logloss_at_k": 9.26854078367492e-07,
+        "min_val_logloss": 9.26854078367492e-07,
         "k_at_cap": true,
         "chosen": false
       }
@@ -298,7 +298,7 @@
       "log1p_amount",
       "v16"
     ],
-    "grid_seconds": 19.60863541805884
+    "grid_seconds": 28.78656668999929
   },
   "baseline_lr": {
     "choice": {
@@ -366,12 +366,12 @@
   },
   "calibration": {
     "method": "platt",
-    "a": 0.9976714458302611,
-    "b": -0.06820327099895018
+    "a": 0.997671445830261,
+    "b": -0.06820327099895039
   },
   "policy": {
     "t_block": 0.9919226080368868,
-    "t_review": 3.892222976821582e-05,
+    "t_review": 3.892222976821589e-05,
     "k_star": 26,
     "tp_at_k": 26,
     "precision_at_k": 1.0,
@@ -387,7 +387,7 @@
     "base_rate": 0.002,
     "near_miss_rate": 0.05,
     "near_miss_frac": 0.25,
-    "near_miss_threshold": 9.730557442053954e-06
+    "near_miss_threshold": 9.730557442053973e-06
   },
   "ood": {
     "margin": 0.25,
@@ -430,8 +430,8 @@
         {
           "bin": "[0, 0.0001)",
           "n": 12797,
-          "mean_p": 6.654498126449074e-07,
-          "expected": 0.00851576125241688,
+          "mean_p": 6.654498126449083e-07,
+          "expected": 0.008515761252416891,
           "observed": 0,
           "expected_ci95": [
             0.0,
@@ -442,8 +442,8 @@
         {
           "bin": "[0.0001, 0.001)",
           "n": 3,
-          "mean_p": 0.00013303391006560692,
-          "expected": 0.0003991017301968208,
+          "mean_p": 0.000133033910065607,
+          "expected": 0.000399101730196821,
           "observed": 0,
           "expected_ci95": [
             0.0,
@@ -763,8 +763,8 @@
     "selftest rows: raw_score = booster.predict(features_from_raw(raw_row(inputs)), raw_score=True, num_threads=1)[0]; p = Platt.__call__ on a 1-element float64 array; decision = Policy.decide(p, ood)",
     "metrics.test is null by design: test is scored once after freezing by `fraudrt evaluate` (reports/metrics/eval_zenodo_v7.json); nothing flows back into the artifact"
   ],
-  "seconds": 20.171276875014883,
+  "seconds": 29.88386104900019,
   "figures": [
-    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/model_zenodo_v7_iterations.png"
+    "reports/figures/model_zenodo_v7_iterations.png"
   ]
 }

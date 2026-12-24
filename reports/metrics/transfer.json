@@ -1,14 +1,14 @@
 {
-  "generated_at": 1798047493.385343,
+  "generated_at": 1798069069.5610015,
   "note": "Offline analysis with the frozen artifacts: cross-dataset scoring, shift statistics and drift windows. Nothing here was used to choose a model, a threshold or a monitor setting, and nothing flows back into an artifact.",
   "models": {
     "ulb": {
-      "model_id": "ulb-lgbm-20261223T164915Z",
+      "model_id": "ulb-lgbm-20261223T233354Z",
       "dataset": "ulb",
       "num_trees": 858,
       "policy": {
         "t_block": 0.5843139790468874,
-        "t_review": 0.024156436611488474,
+        "t_review": 0.024156436611488443,
         "k_star": 42,
         "tp_at_k": 39,
         "precision_at_k": 0.9285714285714286,
@@ -22,12 +22,12 @@
       }
     },
     "zenodo_v7": {
-      "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+      "model_id": "zenodo_v7-lgbm-20261223T232917Z",
       "dataset": "zenodo_v7",
       "num_trees": 1500,
       "policy": {
         "t_block": 0.9919226080368868,
-        "t_review": 3.892222976821582e-05,
+        "t_review": 3.892222976821589e-05,
         "k_star": 26,
         "tp_at_k": 26,
         "precision_at_k": 1.0,
@@ -42,7 +42,7 @@
     }
   },
   "ulb_on_zenodo": {
-    "model_id": "ulb-lgbm-20261223T164915Z",
+    "model_id": "ulb-lgbm-20261223T233354Z",
     "model_dataset": "ulb",
     "target_splits": "val+test",
     "ranking": {
@@ -90,7 +90,7 @@
     },
     "policy": {
       "t_block": 0.5843139790468874,
-      "t_review": 0.024156436611488474,
+      "t_review": 0.024156436611488443,
       "expected_alerts_per_1000_val": 1.7119997204898416
     },
     "own_test_alerts_per_1000": 1.9352040305628775,
@@ -117,7 +117,7 @@
     "conclusion": "the ULB model's ranking carries over, but its val-fitted thresholds do not: it alerts at 5.28 per 1,000 on Zenodo against 1.71 expected (3.1x; 2.7x its ULB test rate)"
   },
   "zenodo_on_ulb": {
-    "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+    "model_id": "zenodo_v7-lgbm-20261223T232917Z",
     "model_dataset": "zenodo_v7",
     "target_splits": "test",
     "ranking": {
@@ -165,7 +165,7 @@
     },
     "policy": {
       "t_block": 0.9919226080368868,
-      "t_review": 3.892222976821582e-05,
+      "t_review": 3.892222976821589e-05,
       "expected_alerts_per_1000_val": 2.9627319507250895
     },
     "own_test_alerts_per_1000": 1.726709049525155,
@@ -459,7 +459,7 @@
         "roc_auc": 0.3256312755785277
       }
     },
-    "seconds": 3.2947822080459446,
+    "seconds": 47.17202074299985,
     "labels": {
       "a (0)": "ulb",
       "b (1)": "zenodo_v7"
@@ -477,7 +477,7 @@
     },
     "score_psi": {
       "ulb_own_test": {
-        "model_id": "ulb-lgbm-20261223T164915Z",
+        "model_id": "ulb-lgbm-20261223T233354Z",
         "stream": "ulb test",
         "n_tx": 59942,
         "window": 1000,
@@ -564,7 +564,7 @@
         "first_alarm_n": null
       },
       "zenodo_own_test": {
-        "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+        "model_id": "zenodo_v7-lgbm-20261223T232917Z",
         "stream": "zenodo_v7 test",
         "n_tx": 12741,
         "window": 1000,
@@ -604,7 +604,7 @@
         "first_alarm_n": null
       },
       "zenodo_through_ulb_test": {
-        "model_id": "ulb-lgbm-20261223T164915Z",
+        "model_id": "ulb-lgbm-20261223T233354Z",
         "stream": "zenodo_v7 test",
         "n_tx": 12741,
         "window": 1000,
@@ -644,7 +644,7 @@
         "first_alarm_n": 200
       },
       "ulb_through_zenodo_test": {
-        "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+        "model_id": "zenodo_v7-lgbm-20261223T232917Z",
         "stream": "ulb test",
         "n_tx": 59942,
         "window": 1000,
@@ -759,13 +759,13 @@
           "n_tests": 12542,
           "alarms": 0,
           "max_alerts_in_window": 5,
-          "min_p": 0.17851393295814846
+          "min_p": 0.17851393295814855
         },
         "non_overlapping": {
           "n_windows": 12,
           "alarms": 0,
           "max_alerts_in_window": 5,
-          "min_p": 0.17851393295814846
+          "min_p": 0.17851393295814855
         }
       },
       "zenodo_through_ulb_test": {
@@ -869,7 +869,7 @@
   },
   "ood_false_positives": {
     "ulb": {
-      "model_id": "ulb-lgbm-20261223T164915Z",
+      "model_id": "ulb-lgbm-20261223T233354Z",
       "splits": "val+test",
       "rows": 117185,
       "ood": 1,
@@ -878,7 +878,7 @@
       "rate": 8.533515381661475e-06
     },
     "zenodo_v7": {
-      "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+      "model_id": "zenodo_v7-lgbm-20261223T232917Z",
       "splits": "val+test",
       "rows": 25567,
       "ood": 0,
@@ -888,7 +888,7 @@
     },
     "cross": {
       "zenodo_val_test_under_ulb_envelope": {
-        "model_id": "ulb-lgbm-20261223T164915Z",
+        "model_id": "ulb-lgbm-20261223T233354Z",
         "splits": "val+test",
         "rows": 25567,
         "ood": 49,
@@ -897,7 +897,7 @@
         "rate": 0.0019165330308600931
       },
       "ulb_val_test_under_zenodo_envelope": {
-        "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+        "model_id": "zenodo_v7-lgbm-20261223T232917Z",
         "splits": "val+test",
         "rows": 117185,
         "ood": 1103,
@@ -1024,9 +1024,9 @@
     }
   },
   "figures": [
-    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/transfer_feature_shift.png",
-    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/transfer_score_psi.png",
-    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/transfer_alert_rates.png"
+    "reports/figures/transfer_feature_shift.png",
+    "reports/figures/transfer_score_psi.png",
+    "reports/figures/transfer_alert_rates.png"
   ],
-  "seconds": 17.136866874992847
+  "seconds": 71.71255608799993
 }
