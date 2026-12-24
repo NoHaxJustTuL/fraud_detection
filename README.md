@@ -459,6 +459,11 @@ pickles.
   - It reports the elapsed time, the status, whether the original `data/raw` changed, and how the regenerated
     metrics compare with the ones in the original tree (`scripts/compare_metrics.py`).
   - It never runs `git clean` and never writes into the original tree. The temp dir is kept for inspection.
+  - **Last run (2026-12-24, Linux x86-64 cloud VM, 4 cores, 16 GB):** PASS in 17 min 44 s, with 422 default, 60 data and
+    3 e2e tests passing and all four notebooks executed. The `train_*`, `eval_*`, `transfer` and `ablate_*` numbers
+    match the committed ones to a relative difference below 1e-13. In `audit.json`, five ULB learning-curve
+    summaries moved by up to 0.16% (the two runs used different thread counts); no claim uses them.
+    Online = offline was bit-exact, and `data/raw` was unchanged.
   - **Earlier macOS run (2026-12-24, Apple M5, 10 cores, 16 GB; before the later code fixes):** PASS in 11 min 29 s. Every step of `make all`
     succeeded, including the default tests, `-m data` and `-m e2e`, and all four notebooks. The regenerated
     `audit`, `train_*`, `eval_*`, `transfer` and `ablate_*` JSONs match the original tree's in every
