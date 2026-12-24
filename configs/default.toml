@@ -39,6 +39,7 @@ psi_warn = 0.10
 psi_alarm = 0.25
 poisson_p = 1e-3
 snapshot_s = 5
+latency_samples = 10000       # recent requests behind the latency percentiles; record-run raises it to the run size
 
 [writer]
 max_batch = 1000
@@ -50,4 +51,3 @@ fail_closed_frac = 0.8
 ring = 2000
 client_queue = 1000
 tx_rate = 10
-ping_s = 15

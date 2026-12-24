@@ -7,8 +7,9 @@ Usage:
   python scripts/results_tables.py --check README.md  # exit 1 if a generated block is stale
 
 A generated block sits between ``<!-- BEGIN generated:NAME -->`` and ``<!-- END generated:NAME -->``
-(``make docs`` rewrites them). Every number comes from the JSON file named in the block's source line;
-nothing is typed by hand. Standard library only.
+(``make docs`` rewrites them). Every measured number, and every remark that depends on one, is derived from the JSON
+files named in the block's source line. The row labels and the framing text (for example "not a model comparison")
+are fixed wording. Standard library only.
 """
 
 from __future__ import annotations
@@ -51,6 +52,20 @@ def source(*names: str) -> str:
     return "Source: " + ", ".join(f"`reports/metrics/{n}.json`" for n in names) + "."
 
 
+def percentile_coverage(latency: dict, key: str) -> tuple[int, int]:
+    """``(requests seen, requests the percentiles cover)`` for one latency entry of a run JSON.
+
+    The live monitor keeps a ring of recent samples, so its percentiles can cover fewer requests than ``n``. Run
+    reports say so in ``n_percentiles``; older ones only in the free-text ``note`` ("... over its last 10,000 requests").
+    """
+    d = latency[key]
+    n = int(d["n"])
+    if d.get("n_percentiles") is not None:
+        return n, min(n, int(d["n_percentiles"]))
+    m = re.search(re.escape(key) + r"\b[^;]*\blast ([\d,]+) requests", latency.get("note") or "")
+    return n, min(n, int(m.group(1).replace(",", ""))) if m else n
+
+
 def summary_item(ablate: dict, family: str, name: str) -> dict:
     for it in ablate["summary"][family]:
         if it["name"] == name:
@@ -66,13 +81,13 @@ def block_ulb() -> str:
     cal, th = ev["calibration"], ev["policy"]["thresholds"]
     g = ev["grid_choice"]
     rows = [
-        "| ULB test (59,942 rows, 77 known frauds, one 8-hour window) | value [bootstrap 95% CI] |",
+        f"| ULB test ({ev['n']:,} rows, {ev['known_frauds']} known frauds, one 8-hour window) | value [bootstrap 95% CI] |",
         "|---|---|",
         f"| LightGBM PR-AUC ({g['num_leaves']} leaves, k = {ev['best_iteration']} trees) | **{ci(lg['pr_auc'])}** |",
         f"| LR baseline PR-AUC (C = {lr['choice']['C']:g}, {lr['choice']['class_weight']}) | {ci(lr['pr_auc'])} |",
         f"| ΔPR-AUC LightGBM − LR (paired) | {d['point']:+.3f} [{d['ci95'][0]:+.3f}, {d['ci95'][1]:+.3f}]: "
         f"{d['interpretation']} |",
-        f"| LightGBM ROC-AUC | {ci(lg['roc_auc'])} |",
+        f"| ROC-AUC LightGBM / LR | {ci(lg['roc_auc'])} / {ci(lr['roc_auc'])} |",
         f"| Val PR-AUC, LightGBM / LR (in-sample to selection) | {f3(tr['metrics_val']['lgbm']['pr_auc'])} / "
         f"{f3(tr['metrics_val']['baseline_lr']['pr_auc'])} |",
         f"| Random 5-fold CV PR-AUC (optimism check, not the protocol) | {f3(ev['random_cv']['mean_pr_auc'])} |",
@@ -123,6 +138,15 @@ def block_zenodo() -> str:
     drop8 = summary_item(ab, "drop_top", "drop top 8")
     first = ab["first_k_below_0.9"]
     lc1 = summary_item(ab, "learning_curve", "1 train fraud")
+    lgb = load("train_zenodo_v7")["lgbm"]
+    k_note = ""
+    if lgb["k_at_cap"]:
+        k_note = (f" (the {lgb['max_rounds']:,}-round cap: val AP {f3(lgb['chosen_val_ap_at_k_lgb_metric'])} at the cap, "
+                  f"best {f3(lgb['chosen_best_val_ap'])}; reported, not tuned)")
+    rev = pol["review"]
+    rev_note = "all labelled legit; those labels are unverified" if rev["tp"] == 0 else f"{rev['tp']} known frauds"
+    below = arc["observed_alerts"] < arc["expected_alerts"]
+    tail = f"{'lower' if below else 'upper'}-tail Poisson p = {arc['p_lower'] if below else arc['p_upper']:.3f}"
     noise = {it["name"]: it for it in ab["summary"]["noise"]}
 
     def kv(name: str) -> str:
@@ -132,16 +156,16 @@ def block_zenodo() -> str:
     first_lg = first.get("lgbm") if isinstance(first, dict) else None
     first_lr = first.get("lr") if isinstance(first, dict) else None
     rows = [
-        "| Zenodo v7 test (12,741 rows, 19 known frauds) | value |",
+        f"| Zenodo v7 test ({ev['n']:,} rows, {ev['known_frauds']} known frauds) | value |",
         "|---|---|",
         f"| PR-AUC LightGBM / LR / IsolationForest / Mahalanobis | {f3(rk['lgbm']['pr_auc']['point'])} / "
         f"{f3(rk['baseline_lr']['pr_auc']['point'])} / {f3(ev['unsupervised']['isolation_forest']['pr_auc'])} / "
         f"{f3(ev['unsupervised']['mahalanobis']['pr_auc'])} |",
-        f"| Trees (k) | {ev['best_iteration']} (the 1,500-round cap: val AP is 1.0 throughout; reported, not tuned) |",
-        f"| Policy: BLOCK / REVIEW | {pol['block']['n']} ({pol['block']['tp']} known frauds) / {pol['review']['n']} "
-        f"(all labelled legit; those labels are unverified) |",
+        f"| Trees (k) | {ev['best_iteration']}{k_note} |",
+        f"| Policy: BLOCK / REVIEW | {pol['block']['n']} ({pol['block']['tp']} known frauds) / {rev['n']} "
+        f"({rev_note}) |",
         f"| Alerts vs val-expected | {arc['observed_alerts']} vs {arc['expected_alerts']:.1f} "
-        f"(lower-tail Poisson p = {arc['p_lower']:.3f}) |",
+        f"({tail}) |",
         f"| Incumbent `fraud_probability` (agreement with logged labels, not a model comparison) | TP {inc['block_tp']}, "
         f"FP {inc['block_fp']}, FN {inc['block_fn']}; AP {f3(inc['pr_auc_fraud_probability'])} |",
         "",
@@ -172,13 +196,19 @@ def block_transfer() -> str:
         s = sp[key]["summary"]
         return f"p50 {s['p50']:.3f}, max {s['max']:.3f} over {s['n']} windows"
 
+    ap_uz, ratio = uz["ranking"]["lgbm"]["pr_auc"], uz["ratio_to_expected"]
+    rank_note = " (ranking carries over)" if ap_uz >= 0.95 else ""
+    thr_note = ": thresholds do not transfer" if not 0.5 < ratio < 2.0 else ""
+    first_alarm = sp["zenodo_through_ulb_test"]["first_alarm_n"]
+    alarm_note = f"ALARM from n = {first_alarm}" if first_alarm else "no ALARM"
+
     rows = [
         "| Transfer and drift (frozen artifacts; offline) | value |",
         "|---|---|",
-        f"| ULB model on Zenodo val+test: PR-AUC | {f3(uz['ranking']['lgbm']['pr_auc'])} (ranking carries over) |",
+        f"| ULB model on Zenodo val+test: PR-AUC | {f3(ap_uz)}{rank_note} |",
         f"| ULB model on Zenodo: alerts per 1,000 (model only) | {uz['alerts']['model_only']['alerts_per_1000']:.2f} vs "
-        f"{uz['policy']['expected_alerts_per_1000_val']:.2f} expected ({uz['ratio_to_expected']:.1f}x) and "
-        f"{uz['own_test_alerts_per_1000']:.2f} on ULB test ({uz['ratio_to_own_test']:.1f}x): thresholds do not transfer |",
+        f"{uz['policy']['expected_alerts_per_1000_val']:.2f} expected ({ratio:.1f}x) and "
+        f"{uz['own_test_alerts_per_1000']:.2f} on ULB test ({uz['ratio_to_own_test']:.1f}x){thr_note} |",
         f"| Zenodo model on ULB test: PR-AUC LightGBM / LR | {f3(zu['ranking']['lgbm']['pr_auc'])} / "
         f"{f3(zu['ranking']['baseline_lr']['pr_auc'])} |",
         f"| Domain classifier ULB vs Zenodo, held-out ROC-AUC LightGBM / LR | {dc['lgbm']['roc_auc']:.4f} / "
@@ -186,8 +216,8 @@ def block_transfer() -> str:
         f"| Features with PSI ≥ 0.25 (ULB → Zenodo) | {fs['n_psi_ge_0.25']} of {fs['n_features']} |",
         f"| Score PSI, 1,000-tx windows: ULB test through the ULB model | {psi('ulb_own_test')} |",
         f"| Score PSI: Zenodo test through the Zenodo model | {psi('zenodo_own_test')} |",
-        f"| Score PSI: Zenodo test through the ULB model | {psi('zenodo_through_ulb_test')}; ALARM from "
-        f"n = {sp['zenodo_through_ulb_test']['first_alarm_n']} |",
+        f"| Score PSI: Zenodo test through the ULB model | {psi('zenodo_through_ulb_test')}; "
+        f"{alarm_note} |",
         f"| Poisson alert-rate test on the ULB test stream | {at['alarms']} false alarms in {at['n_tests']:,} tests |",
         f"| OOD envelope false positives (val+test) | ULB {ood['ulb']['ood']} / {ood['ulb']['rows']:,}; Zenodo "
         f"{ood['zenodo_v7']['ood']} / {ood['zenodo_v7']['rows']:,} |",
@@ -202,12 +232,14 @@ def block_realtime() -> str:
 
     def row(label: str, key: str, target: str) -> str:
         d = lat[key]
-        return f"| {label} | {d['n']:,} | {f3(d['p50'])} | {f3(d['p95'])} | {f3(d['p99'])} | {target} |"
+        n, covered = percentile_coverage(lat, key)
+        seen = f"{n:,}" if covered >= n else f"{n:,} (percentiles: last {covered:,} only)"
+        return f"| {label} | {seen} | {f3(d['p50'])} | {f3(d['p95'])} | {f3(d['p99'])} | {target} |"
 
     rows = [
         f"Recorded run `{r['run_id']}`: the ULB test window ({c['total']:,} transactions) replayed at max speed, one "
         f"POST /v1/score per transaction over loopback, with an SSE client and the oracle analyst attached. "
-        f"Setup: {r['environment']['setup']}.",
+        f"Setup: {r['environment']['setup']}; {r['environment']['platform']}.",
         "",
         "| single-request latency, ms | n | p50 | p95 | p99 | target p95 |",
         "|---|---|---|---|---|---|",
@@ -222,6 +254,12 @@ def block_realtime() -> str:
     aud = r["audit"]
     fb = r["feedback"]["analyst_confirmed_precision"]
     dec = r["decisions"]
+    if aud["ht_estimate_missed_frauds"] is None:
+        pending = aud["n_audited"] - (aud.get("n_resolved") or 0)
+        ht = f"no Horvitz-Thompson estimate ({pending} audits still unresolved); the true number of missed frauds is"
+    else:
+        ht = (f"Horvitz-Thompson estimate of missed frauds {aud['ht_estimate_missed_frauds']} (se {aud['ht_se']}) "
+              "against the true")
     rest = [
         "",
         f"- **Not like for like.** The logged {logged['mean']:.0f} ms mean (p95 {logged['p95']:.0f} ms) is the "
@@ -239,8 +277,7 @@ def block_realtime() -> str:
         f"{f3(am.get('p50'))} ms per transaction.",
         f"- **Online = offline.** {p['n']:,} logged rows recomputed offline: max |diff| raw score "
         f"{p['max_abs_diff_raw_score']}, risk {p['max_abs_diff_risk']}; decision agreement {p['decision_agreement']}.",
-        f"- **Audit sample.** {aud['n_audited']} audits in this run; Horvitz-Thompson estimate of missed frauds "
-        f"{aud['ht_estimate_missed_frauds']} (se {aud['ht_se']}) against the true {aud['true_missed_frauds']}. "
+        f"- **Audit sample.** {aud['n_audited']} audits in this run; {ht} {aud['true_missed_frauds']}. "
         "Too few audits to estimate anything: see the simulation below.",
     ]
     out = [*rows, *rest]

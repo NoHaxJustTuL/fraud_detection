@@ -6,13 +6,15 @@
 * **Group commit.** ``submit`` appends to an in-memory FIFO and returns. The writer thread wakes on the first
   queued op, waits up to ``flush_ms`` for more, then writes at most ``max_batch`` ops in one transaction
   (consecutive ops with the same table/op/columns go through one ``executemany``).
-* **Fail closed.** ``accepting`` is False when the thread is not running, has died, or more than
-  ``fail_closed_frac * queue_max`` ops are outstanding; ``submit`` then raises :class:`WriterUnavailable`
-  (the API maps it to 503).
-* **Integrity errors** (the ``UNIQUE(run_id, transaction_id)`` backstop, a STRICT type mismatch, ...) never kill
-  the thread: the batch is rolled back and retried row by row; failing rows are counted and logged. Any other
-  sqlite error (disk full, I/O error, a lock held past ``busy_timeout_ms``) is fatal: the thread stops and the
-  writer fails closed with ``last_error`` set.
+* **Fail closed.** ``accepting`` is False when the thread is not running, has died, or at least
+  ``fail_closed_frac * queue_max`` ops are outstanding. It is the admission gate: a request asks ``accepts(n)``
+  for the most ops it can submit before it changes anything (the API maps a refusal to 503), and the headroom
+  above the threshold then takes all of them. ``submit`` itself refuses (:class:`WriterUnavailable`) only when the
+  thread is gone or the queue is full, so a request that was let in is never written halfway.
+* **Row errors** (the ``UNIQUE(run_id, transaction_id)`` backstop, a STRICT type mismatch, a value that cannot be
+  bound or encoded, ...) never kill the thread: the batch is rolled back and retried row by row; failing rows are
+  counted and logged. Any other sqlite error (disk full, I/O error, a lock held past ``busy_timeout_ms``) is
+  fatal: the thread stops and the writer fails closed with ``last_error`` set.
 * **Values** are converted defensively in the writer thread: numpy scalars -> Python, bools -> 0/1, non-finite
   floats -> NULL, lists/dicts/arrays -> compact JSON text, aware datetimes -> epoch floats (naive = UTC).
 * **Shutdown.** ``close()`` drains everything queued, commits and joins the thread; it is idempotent and also
@@ -46,6 +48,9 @@ logger = logging.getLogger(__name__)
 INSERT, UPDATE = "insert", "update"
 BUSY_TIMEOUT_MS = 5000
 START_TIMEOUT_S = 10.0
+# One row is bad, the database is fine. ValueError covers UnicodeEncodeError (a lone surrogate in a str);
+# OverflowError is an int beyond 64 bits.
+VALUE_ERRORS = (sqlite3.ProgrammingError, sqlite3.InterfaceError, sqlite3.DataError, ValueError, TypeError, OverflowError)
 
 # table -> ((column, declaration), ...); every table is created STRICT.
 TABLES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -114,7 +119,7 @@ DDL: tuple[str, ...] = tuple(table_ddl(t) for t in TABLES) + INDICES
 
 
 class WriterUnavailable(RuntimeError):
-    """The writer is not accepting work (not started, dead, closed, or its queue is over the threshold)."""
+    """The writer cannot take the ops (not started, dead, closed, or its queue is full)."""
 
 
 def sql_value(v: Any) -> Any:
@@ -217,14 +222,16 @@ class DbWriter:
     @property
     def accepting(self) -> bool:
         """Thread alive, no fatal error, not closed, and outstanding ops below ``fail_closed_frac * queue_max``."""
+        return self._running() and (self._submitted - self._done) < self._fail_at
+
+    def accepts(self, n_ops: int) -> bool:
+        """``accepting``, and the queue has room for ``n_ops`` more: ask before a request that submits up to that
+        many ops, so that it is refused as a whole. (Only the event loop submits, so the answer holds until then.)"""
+        return self.accepting and (self._submitted - self._done) + n_ops <= self._queue_max
+
+    def _running(self) -> bool:
         t = self._thread
-        return (
-            t is not None
-            and t.is_alive()
-            and self._fatal is None
-            and not self._closed
-            and (self._submitted - self._done) < self._fail_at
-        )
+        return t is not None and t.is_alive() and self._fatal is None and not self._closed
 
     @property
     def queued(self) -> int:
@@ -232,8 +239,8 @@ class DbWriter:
         return self._submitted - self._done
 
     def submit(self, table: str, row: dict, op: str = INSERT) -> None:
-        """Queue one insert (or update by primary key). Raises :class:`WriterUnavailable` when not accepting
-        and ``ValueError`` for an unknown table/column or an update without its key."""
+        """Queue one insert (or update by primary key). Raises :class:`WriterUnavailable` when the
+        thread is gone or the queue is full, and ``ValueError`` for an unknown table/column or an update without its key."""
         self._enqueue(table, (row,), op)
 
     def submit_many(self, table: str, rows: list[dict], op: str = INSERT) -> None:
@@ -259,7 +266,7 @@ class DbWriter:
         if not ops:
             return
         with self._lock:
-            if not self.accepting:
+            if not self._running():
                 raise WriterUnavailable(self._unavailable_reason())
             if self._submitted - self._done + len(ops) > self._queue_max:
                 raise WriterUnavailable(f"writer queue full ({self._queue_max} ops)")
@@ -274,9 +281,7 @@ class DbWriter:
             return f"writer failed: {self._fatal}"
         if self._closed:
             return "writer closed"
-        if self._thread is None or not self._thread.is_alive():
-            return "writer thread not running"
-        return f"writer queue over {self.cfg.fail_closed_frac:.0%} of {self._queue_max}"
+        return "writer thread not running"
 
     def flush(self, timeout: float = 5.0) -> bool:
         """Block until every op submitted before this call is processed (committed, or counted as failed).
@@ -402,7 +407,7 @@ class DbWriter:
                 sql, order = self._statement(table, op, cols)
                 conn.executemany(sql, [_row_values(o[2], order) for o in group])
             conn.execute("COMMIT")
-        except (sqlite3.IntegrityError, sqlite3.ProgrammingError, sqlite3.InterfaceError, sqlite3.DataError) as e:
+        except (sqlite3.IntegrityError, *VALUE_ERRORS) as e:
             conn.execute("ROLLBACK")
             logger.warning("DbWriter batch of %d failed (%s); retrying row by row", len(batch), e)
             return self._write_rows(conn, batch)
@@ -424,7 +429,7 @@ class DbWriter:
             except sqlite3.IntegrityError as e:
                 self._record_row_error(table, op, row, e, integrity=True)
                 continue
-            except (sqlite3.ProgrammingError, sqlite3.InterfaceError, sqlite3.DataError) as e:
+            except VALUE_ERRORS as e:
                 self._record_row_error(table, op, row, e, integrity=False)
                 continue
             if op == UPDATE and cur.rowcount == 0:

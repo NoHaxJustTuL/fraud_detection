@@ -103,6 +103,17 @@ def test_parse_speed():
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("speed", [1.0, 5.0, 20.0])
+async def test_slow_replay_does_not_skip_ordinary_spacing(speed):
+    clock = ReplayClock(T0, speed)
+    waiting = asyncio.create_task(clock.wait_for(T0 + 47.0))  # Zenodo's mean spacing: > 2 wall seconds away
+    await asyncio.sleep(0.05)
+    assert not waiting.done() and clock.gaps_skipped == 0 and clock.event_now() < T0 + 47.0
+    clock.stop()
+    assert await waiting is False
+
+
+@pytest.mark.anyio
 async def test_wait_for_paces_skips_gaps_and_stops():
     clock = ReplayClock(T0, 100.0, max_idle_s=0.5)
     t = time.monotonic()

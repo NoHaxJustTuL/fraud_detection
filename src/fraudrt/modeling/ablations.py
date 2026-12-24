@@ -12,7 +12,7 @@ Zenodo stress suite (PLAN.md "Experiments"); the four key ablations run first:
 1. drop {v12, v14, v17, amount} (amount enters the model as ``log1p_amount``);
 2. drop the top 12 features;
 3. add 2 SD Gaussian noise (to every feature of the train AND test rows, SD = the feature's train SD);
-4. shuffle the training labels (a leakage sanity check: test AP should fall to the fraud base rate).
+4. shuffle the training labels (a pipeline sanity check: test AP should collapse towards the fraud base rate).
 
 Then: drop the top 4 through top 20; noise 0.5 to 4 SD (several seeds, common random numbers across SDs);
 one-sided label flips (20% and 50% of training frauds relabelled 0; legit rows are never touched); and a

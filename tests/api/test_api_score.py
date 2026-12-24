@@ -186,6 +186,14 @@ def test_allow_rows_skip_reasons(client, post, make_tx, offline):
         assert out["decision"] == "ALLOW" and out["reasons"] == [] and out["alert"] is None
 
 
+def test_many_unknown_keys_give_a_bounded_422(client, post, make_tx, writer, hub):
+    r = post("/v1/score", {**make_tx(0), **{f"k{i}": 1 for i in range(10_000)}})
+    assert r.status_code == 422 and len(r.json()["detail"]) == 50
+    [row] = writer.rows("rejected_requests")
+    assert row["n_errors"] == 10_000 and len(json.loads(row["errors"])) == 50
+    assert len(hub.of("rejected")[0]["errors"]) == 50
+
+
 def test_writer_not_accepting_fails_closed(client, post, make_tx, writer, hub):
     writer.accepting = False
     r = post("/v1/score", make_tx(6))

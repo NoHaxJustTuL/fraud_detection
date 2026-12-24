@@ -57,8 +57,10 @@ def test_open_run_resets_scope_and_records_window(client, post, make_tx, ctx, wr
     session = ctx.runs.current.run_id
     assert post("/v1/score", make_tx(0)).json()["cached"] is False
     assert post("/v1/score", make_tx(0)).json()["cached"] is True
+    assert len(ctx.idempotency) == 1
     r = post("/v1/runs", {"kind": "replay", "dataset": "zenodo", "split": "test", "speed": 720, "label": "demo"})
     assert r.status_code == 201
+    assert len(ctx.idempotency) == 0  # the closed run's responses are freed
     run = r.json()
     assert run["run_id"] != session and run["dataset"] == "zenodo_v7" and run["speed"] == 720.0
     assert (run["window_start"], run["window_end"]) == SPLIT_BOUNDS["zenodo_v7"]["test"]
@@ -144,3 +146,45 @@ def test_activate_unknown_or_bad_model(swap_client, two_models, hub):
     r = c.post(f"/v1/models/{two_models['tampered']}/activate")
     assert r.status_code == 409 and "selftest failed" in r.json()["detail"]
     assert ctx.registry.active.model_id == two_models["first"] and hub.of("model") == []
+
+
+def _edit_meta(path, mutate) -> None:
+    meta = json.loads((path / "metadata.json").read_text())
+    mutate(meta)
+    (path / "metadata.json").write_text(json.dumps(meta))
+
+
+def _cut_model(path) -> None:
+    data = (path / "model.txt").read_bytes()
+    (path / "model.txt").write_bytes(data[: len(data) // 2])
+
+
+def _cut_model_without_md5(path) -> None:
+    _edit_meta(path, lambda m: m.pop("model_md5", None))
+    _cut_model(path)
+
+
+DAMAGE = {
+    "truncated-model": _cut_model,  # these two crash the process if LightGBM parses them
+    "truncated-model-no-md5": _cut_model_without_md5,
+    "missing-model": lambda p: (p / "model.txt").unlink(),
+    "missing-key": lambda p: _edit_meta(p, lambda m: m.pop("num_trees")),
+    "selftest-without-inputs": lambda p: _edit_meta(p, lambda m: m["selftest"][0].pop("inputs")),
+    "invalid-json": lambda p: (p / "metadata.json").write_text("{"),
+    "not-an-object": lambda p: (p / "metadata.json").write_text("[]"),
+}
+
+
+@pytest.mark.parametrize("damage", DAMAGE.values(), ids=DAMAGE.keys())
+def test_damaged_artifact_is_409_and_keeps_the_active_model(make_app, tmp_config, tmp_path, synthetic_artifact_path, damage):
+    good = synthetic_artifact_path.name
+    for name in (good, "synthetic-lgbm-damaged"):
+        shutil.copytree(synthetic_artifact_path, tmp_path / "m" / name)
+    damage(tmp_path / "m" / "synthetic-lgbm-damaged")
+    cfg = tmp_config.replace(paths=dataclasses.replace(tmp_config.paths, models=tmp_path / "m"))
+    with TestClient(make_app(cfg=cfg, model_ref=good)) as c:
+        r = c.post("/v1/models/synthetic-lgbm-damaged/activate")
+        assert r.status_code == 409 and "synthetic-lgbm-damaged" in r.json()["detail"]
+        listing = c.get("/v1/models")
+        assert listing.status_code == 200 and listing.json()["active"] == good
+        assert good in {m["model_id"] for m in listing.json()["models"]}

@@ -67,6 +67,7 @@ STREAM_PATH = "/v1/stream"
 REPLAY_ACTIVE_STATES = frozenset({"running", "paused"})
 AUTO = "auto"
 SHUTDOWN_TASK_TIMEOUT_S = 5.0
+RUN_ID_PATTERN = r"^[A-Za-z0-9_.:-]{1,128}$"  # goes into the CSV export's Content-Disposition header
 MODEL_ID_PATTERN = r"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"
 # FastAPI's native OpenTelemetry "logs" hook records validation failures with their raw input values, and with
 # opentelemetry-api 1.46 its "is a provider configured?" probe misreads the default proxy logger provider, so it
@@ -238,7 +239,11 @@ class ServiceContext:
         }
 
     def feedback_summary(self, run_id: str | None) -> dict:
-        """Counts by source/actor, analyst-confirmed precision and the HT audit estimate for one run."""
+        """Counts by source/actor, analyst-confirmed precision and the HT audit estimate for one run.
+
+        A pending audit would enter the HT sum as "no fraud" and bias it low, so the point estimates (overall and per
+        stratum) and their spread are null until every audit is resolved (``estimate.complete``). The
+        Clopper-Pearson bound uses the resolved audits only and stays."""
         rows = self.alerts.feedback(run_id)
         review = [r for r in rows if r["label_source"] == SOURCE_ALERT_REVIEW]
         confirmed = sum(r["label"] for r in review)
@@ -247,6 +252,11 @@ class ServiceContext:
         pis = [a.audit_pi if a.audit_pi is not None else 1.0 / a.audit_weight for a in resolved]
         labels = [1 if a.state == CONFIRMED_FRAUD else 0 for a in resolved]
         population = self.scoring.allow_population(run_id) if run_id else {}
+        complete = len(resolved) == len(audits)
+        estimate = {**ht_estimate(labels, pis, n_population=population), "complete": complete}
+        if not complete:
+            estimate.update(dict.fromkeys(("estimate", "variance", "se", "ci95_normal")))
+            estimate["strata"] = [{**s, "estimate": None} for s in estimate["strata"]]
         return {
             "run_id": run_id,
             "n_feedback": len(rows),
@@ -264,9 +274,9 @@ class ServiceContext:
             "audit": {
                 "selected": len(audits),
                 "resolved": len(resolved),
-                "complete": len(resolved) == len(audits),
+                "complete": complete,
                 "allow_population": [{"pi": pi, "n": n} for pi, n in population.items()],
-                "estimate": ht_estimate(labels, pis, n_population=population),
+                "estimate": estimate,
             },
             "rules": list(FEEDBACK_RULES),
         }
@@ -447,10 +457,11 @@ async def _shutdown(ctx: ServiceContext, stop: asyncio.Event, tasks: list[asynci
 # ----------------------------------------------------------------------------------- routes
 def _add_error_handlers(app: FastAPI, ctx: ServiceContext) -> None:
     async def on_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
-        detail = sanitize(exc.errors())
+        errors = exc.errors()
+        detail = sanitize(errors)
         path = request.url.path
         if path.startswith("/v1/score"):
-            ctx.scoring.reject(path, item_transaction_id(exc.body), detail)
+            ctx.scoring.reject(path, item_transaction_id(exc.body), detail, n_errors=len(errors))
         return JSONResponse({"detail": detail}, status_code=422)
 
     async def on_api_error(request: Request, exc: ApiError) -> JSONResponse:
@@ -561,7 +572,7 @@ def _add_alert_routes(app: FastAPI, ctx: ServiceContext) -> None:
 
     @app.get("/v1/feedback/export")
     async def feedback_export(
-        run_id: str | None = None,
+        run_id: Annotated[str | None, Query(pattern=RUN_ID_PATTERN)] = None,
         fmt: Annotated[Literal["json", "csv"], Query(alias="format")] = "json",
     ) -> Response:
         """Retraining labels with their provenance (see ``rules``); all runs of this process by default."""

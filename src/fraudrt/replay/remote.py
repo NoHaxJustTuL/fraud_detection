@@ -35,10 +35,12 @@ class RemoteError(RuntimeError):
 
 
 async def open_remote_run(
-    client: httpx.AsyncClient, *, dataset: str, split: str | None, speed: float, label: str, kind: str = "replay"
+    client: httpx.AsyncClient, *, dataset: str, split: str | None, speed: float, label: str, kind: str = "replay",
+    day: str | None = None,
 ) -> dict:
     """``POST /v1/runs``; returns the run row. Max speed is sent as ``speed: null``."""
-    body = {"kind": kind, "dataset": dataset, "split": split, "speed": None if math.isinf(speed) else speed, "label": label}
+    body = {"kind": kind, "dataset": dataset, "split": split, "day": day, "speed": None if math.isinf(speed) else speed,
+            "label": label}
     resp = await client.post("/v1/runs", json=body)
     if resp.status_code != 201:
         raise RemoteError(f"POST /v1/runs -> {resp.status_code}: {resp.text[:300]}")

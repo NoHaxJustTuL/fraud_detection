@@ -1,10 +1,10 @@
 {
   "kind": "record-run",
-  "created_at": 1798047427.672572,
-  "run_id": "replay-20261223T173612-5978d5",
-  "db": "/Users/tul/Documents/university/third-year/fraud_detection/var/run_ulb.sqlite",
+  "created_at": 1798074168.9576497,
+  "run_id": "replay-20261224T010104-4516cb",
+  "db": "var/run_ulb.sqlite",
   "dataset": "ulb",
-  "model_id": "ulb-lgbm-20261223T164915Z",
+  "model_id": "ulb-lgbm-20261223T233354Z",
   "selection": {
     "dataset": "ulb",
     "split": "test",
@@ -22,8 +22,8 @@
   "mode": "single",
   "environment": {
     "python": "3.12.13",
-    "platform": "macOS-27.2.1-arm64-arm-64bit",
-    "machine": "arm64",
+    "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+    "machine": "x86_64",
     "setup": "server (uvicorn, 1 worker), DB writer, SSE listener and the replay client in one process on one machine (loopback HTTP); shared GIL"
   },
   "counts": {
@@ -44,34 +44,35 @@
     "REVIEW": 52
   },
   "alerts_by_kind": {
-    "AUDIT": 10,
+    "AUDIT": 14,
     "MODEL": 116
   },
   "alerts_per_1000": 1.9352040305628775,
   "expected_alerts_per_1000": 1.7119997204898416,
   "latency": {
-    "note": "single requests; service_time_ms and client times over every request of the run; server_http_ms percentiles are the monitor's over its last 10,000 requests (n counts all)",
+    "note": "single requests, every request of the run: service_time_ms from the responses, client times from the replay client, server_http_ms from the server's monitor",
     "service_time_ms": {
       "n": 59942,
-      "mean": 0.1088342861411327,
-      "p50": 0.07516599725931883,
-      "p90": 0.17370386049151426,
-      "p95": 0.19608298316597939,
-      "p99": 0.2931491681374608,
-      "max": 45.7926660310477
+      "mean": 0.26696156813330846,
+      "p50": 0.23488750048272777,
+      "p90": 0.32877810044738,
+      "p95": 0.39552604903292365,
+      "p99": 0.5400392802039274,
+      "max": 153.27013699970848
     },
     "server_http_ms": {
       "n": 59942,
-      "p50": 0.18391699995845556,
-      "p95": 0.24725002003833652,
-      "p99": 0.30100002186372876,
-      "max": 46.187124971766025,
+      "n_percentiles": 59942,
+      "p50": 0.5325139991327887,
+      "p95": 0.760920000175247,
+      "p99": 0.9613040001568152,
+      "max": 153.8302430017211,
       "hist": {
         "edges": [
           0.01,
           0.01778279410038923,
           0.03162277660168379,
-          0.05623413251903491,
+          0.056234132519034905,
           0.1,
           0.1778279410038923,
           0.31622776601683794,
@@ -79,14 +80,14 @@
           1.0,
           1.7782794100389228,
           3.1622776601683795,
-          5.623413251903491,
+          5.62341325190349,
           10.0,
           17.78279410038923,
           31.622776601683793,
           56.23413251903491,
           100.0,
           177.82794100389228,
-          316.22776601683796,
+          316.2277660168379,
           562.341325190349,
           1000.0,
           1778.2794100389228,
@@ -99,19 +100,19 @@
           0,
           0,
           0,
-          14916,
-          23447,
-          20067,
-          1323,
-          117,
-          51,
-          11,
+          0,
+          0,
+          40667,
+          18801,
+          322,
+          138,
+          5,
           3,
-          1,
-          2,
+          0,
+          0,
+          0,
           4,
-          0,
-          0,
+          2,
           0,
           0,
           0,
@@ -124,34 +125,35 @@
     },
     "client_loopback_ms": {
       "n": 59942,
-      "mean": 0.7383513632359185,
-      "p50": 0.5649580270983279,
-      "p90": 1.0938288527540863,
-      "p95": 1.1814590019639581,
-      "p99": 1.4675622293725594,
-      "max": 47.06075001740828
+      "mean": 1.4562506025320168,
+      "p50": 1.4008435000505415,
+      "p90": 1.696196399643668,
+      "p95": 1.8401433510916831,
+      "p99": 2.2308652700121425,
+      "max": 155.69212500122376
     },
     "decision_to_sse_ms": {
-      "n": 126,
-      "mean": 0.659874507359096,
-      "p50": 0.5230903625488281,
-      "p90": 0.9150505065917969,
-      "p95": 0.9918212890625,
-      "p99": 1.1917948722839355,
-      "max": 1.2111663818359375
+      "n": 130,
+      "mean": 1.1908953006450946,
+      "p50": 0.9396076202392578,
+      "p90": 1.7991065979003906,
+      "p95": 2.3517847061157227,
+      "p99": 3.1627726554870588,
+      "max": 4.981279373168945
     },
     "monitor_single": {
       "n": 59942,
-      "p50": 0.07095898035913706,
-      "p95": 0.08441699901595712,
-      "p99": 0.13645802391692996,
-      "max": 45.7926660310477,
+      "n_percentiles": 59942,
+      "p50": 0.2348870002606418,
+      "p95": 0.39552799898956437,
+      "p99": 0.5400770005508093,
+      "max": 153.27013699970848,
       "hist": {
         "edges": [
           0.01,
           0.01778279410038923,
           0.03162277660168379,
-          0.05623413251903491,
+          0.056234132519034905,
           0.1,
           0.1778279410038923,
           0.31622776601683794,
@@ -159,14 +161,14 @@
           1.0,
           1.7782794100389228,
           3.1622776601683795,
-          5.623413251903491,
+          5.62341325190349,
           10.0,
           17.78279410038923,
           31.622776601683793,
           56.23413251903491,
           100.0,
           177.82794100389228,
-          316.22776601683796,
+          316.2277660168379,
           562.341325190349,
           1000.0,
           1778.2794100389228,
@@ -177,21 +179,21 @@
         "counts": [
           0,
           0,
-          36,
-          37694,
-          16906,
-          4836,
-          323,
-          91,
-          55,
           0,
           0,
           0,
-          0,
-          0,
+          53041,
+          6417,
+          342,
+          7,
+          130,
           1,
           0,
           0,
+          0,
+          0,
+          2,
+          2,
           0,
           0,
           0,
@@ -221,10 +223,10 @@
     "label": "logged response_time_ms (includes network/DB; provenance unverified)"
   },
   "throughput": {
-    "wall_s": 45.51507716701599,
-    "tps": 1316.9701938556518,
+    "wall_s": 90.82493252899985,
+    "tps": 659.9729648118471,
     "event_span_s": 28790.0,
-    "effective_speed": 632.5376510811153
+    "effective_speed": 316.9834449456654
   },
   "lag": {
     "per_send_s": {
@@ -248,7 +250,7 @@
       "tx": 8667,
       "MODEL": 19,
       "OOD": 0,
-      "AUDIT": 2
+      "AUDIT": 4
     },
     {
       "hour_start": 1378141200.0,
@@ -272,7 +274,7 @@
       "tx": 7655,
       "MODEL": 10,
       "OOD": 0,
-      "AUDIT": 0
+      "AUDIT": 2
     },
     {
       "hour_start": 1378152000.0,
@@ -310,38 +312,38 @@
   "oracle": {
     "enabled": true,
     "delay_event_s": 1800.0,
-    "observed": 126,
+    "observed": 130,
     "pending": 0,
-    "resolved": 126,
+    "resolved": 130,
     "drained_at_end": 0,
     "outcomes": {
-      "resolved": 126
+      "resolved": 130
     },
     "by_resolution": {
-      "FALSE_POSITIVE": 64,
+      "FALSE_POSITIVE": 68,
       "CONFIRMED_FRAUD": 62
     },
     "by_kind": {
-      "AUDIT": 10,
-      "MODEL": 116
+      "MODEL": 116,
+      "AUDIT": 14
     },
     "simulated": true,
-    "http_gap": "POST /v1/alerts/{id}/resolve does not accept 'actor': oracle resolutions cannot be recorded over HTTP",
-    "resolved_via": "in-process fallback (API lacks actor)"
+    "http_gap": null,
+    "resolved_via": "http"
   },
   "feedback": {
-    "run_id": "replay-20261223T173612-5978d5",
-    "n_feedback": 126,
+    "run_id": "replay-20261224T010104-4516cb",
+    "n_feedback": 130,
     "by_source": {
-      "AUDIT": 10,
-      "ALERT_REVIEW": 116
+      "ALERT_REVIEW": 116,
+      "AUDIT": 14
     },
     "by_actor": {
-      "oracle": 126
+      "oracle": 130
     },
     "by_source_actor": {
-      "AUDIT/oracle": 10,
-      "ALERT_REVIEW/oracle": 116
+      "ALERT_REVIEW/oracle": 116,
+      "AUDIT/oracle": 14
     },
     "analyst_confirmed_precision": {
       "name": "analyst-confirmed precision (simulated/manual)",
@@ -352,8 +354,8 @@
       "n_oracle": 116
     },
     "audit": {
-      "selected": 10,
-      "resolved": 10,
+      "selected": 14,
+      "resolved": 14,
       "complete": true,
       "allow_population": [
         {
@@ -373,9 +375,9 @@
           0.0,
           0.0
         ],
-        "n_audited": 10,
+        "n_audited": 14,
         "n_found": 0,
-        "cp_upper_95": 24542.362345344358,
+        "cp_upper_95": 24505.710580383053,
         "strata": [
           {
             "stratum": 0.0001,
@@ -390,15 +392,16 @@
           {
             "stratum": 0.05,
             "pi": 0.05,
-            "n_audited": 3,
+            "n_audited": 7,
             "n_found": 0,
             "n_population": 123.0,
             "population_estimated": false,
             "estimate": 0.0,
-            "cp_upper": 87.03458181998174
+            "cp_upper": 50.38281685867541
           }
         ],
-        "method": "Horvitz-Thompson (Poisson sampling); one-sided Clopper-Pearson upper bound, Bonferroni over strata"
+        "method": "Horvitz-Thompson (Poisson sampling); one-sided Clopper-Pearson upper bound, Bonferroni over strata",
+        "complete": true
       }
     },
     "rules": [
@@ -411,26 +414,28 @@
   "audit": {
     "ht_estimate_missed_frauds": 0.0,
     "ht_se": 0.0,
-    "ht_cp_upper_95": 24542.362345344358,
-    "n_audited": 10,
-    "n_resolved": 10,
+    "ht_cp_upper_95": 24505.710580383053,
+    "n_audited": 14,
+    "n_resolved": 14,
     "true_missed_frauds": 15,
     "note": "true count from the held-out replay labels of ALLOW traffic (labels of known frauds only)"
   },
   "parity": {
     "method": "offline: build_features -> booster.predict(raw_score=True, num_threads=1) -> Platt (vectorized) -> policy with the OOD guard, same artifact as the service (scored_tx.model_id)",
-    "db": "/Users/tul/Documents/university/third-year/fraud_detection/var/run_ulb.sqlite",
+    "db": "var/run_ulb.sqlite",
     "n": 119884,
     "missing_in_dataset": 0,
     "max_abs_diff_raw_score": 0.0,
     "max_abs_diff_risk": 0.0,
     "bit_exact": true,
     "decision_agreement": 1.0,
+    "model_decision_agreement": 1.0,
+    "ood_flags_agreement": 1.0,
     "runs": {
-      "replay-20261223T173612-5978d5": {
-        "run_id": "replay-20261223T173612-5978d5",
+      "replay-20261224T010104-4516cb": {
+        "run_id": "replay-20261224T010104-4516cb",
         "dataset": "ulb",
-        "model_id": "ulb-lgbm-20261223T164915Z",
+        "model_id": "ulb-lgbm-20261223T233354Z",
         "n": 59942,
         "missing_in_dataset": 0,
         "max_abs_diff_raw_score": 0.0,
@@ -445,10 +450,10 @@
         "ood_flags_agreement": 1.0,
         "bit_exact": true
       },
-      "replay-20261223T173658-5a3142": {
-        "run_id": "replay-20261223T173658-5a3142",
+      "replay-20261224T010235-49aad0": {
+        "run_id": "replay-20261224T010235-49aad0",
         "dataset": "ulb",
-        "model_id": "ulb-lgbm-20261223T164915Z",
+        "model_id": "ulb-lgbm-20261223T233354Z",
         "n": 59942,
         "missing_in_dataset": 0,
         "max_abs_diff_raw_score": 0.0,
@@ -466,15 +471,15 @@
     }
   },
   "sse": {
-    "alert_events": 126,
+    "alert_events": 130,
     "events_received": {
       "snapshot": 1,
       "reset": 2,
-      "tx": 511,
-      "alert": 255,
-      "stats": 54,
-      "drift": 10,
-      "alert_update": 126
+      "tx": 995,
+      "alert": 256,
+      "stats": 104,
+      "drift": 20,
+      "alert_update": 130
     }
   },
   "server": {
@@ -482,18 +487,18 @@
       "alive": true,
       "accepting": true,
       "queued": 0,
-      "committed_ops": 60711,
-      "commits": 1813,
+      "committed_ops": 60744,
+      "commits": 3979,
       "integrity_errors": 0,
       "row_errors": 0,
       "last_error": null
     },
     "hub": {
       "clients": 1,
-      "published": 773,
+      "published": 1289,
       "dropped_lossy": 0,
       "resyncs": 0,
-      "tx_throttled": 59477
+      "tx_throttled": 59024
     },
     "scoring": {
       "scored": 59942,
@@ -518,45 +523,46 @@
     "banners": []
   },
   "batch_pass": {
-    "run_id": "replay-20261223T173658-5a3142",
+    "run_id": "replay-20261224T010235-49aad0",
     "requests": 300,
     "batch_max": 200,
     "sent": 59942,
     "statuses": {
       "200": 59942
     },
-    "wall_s": 4.462166166980751,
-    "throughput_tps": 13433.385884093765,
+    "wall_s": 7.464085931000227,
+    "throughput_tps": 8030.7221211167725,
     "amortized_service_time_ms_per_tx": {
       "n": 59942,
-      "mean": 0.044860686227729714,
-      "p50": 0.04195020999759436,
-      "p90": 0.04654479009332135,
-      "p95": 0.04891812481218949,
-      "p99": 0.16491779725466021,
-      "max": 0.3066591650713235
+      "mean": 0.0701661422538638,
+      "p50": 0.055029385002853815,
+      "p90": 0.06903254999997444,
+      "p95": 0.07530345999839483,
+      "p99": 0.7044038860983328,
+      "max": 1.15519576999759
     },
     "amortized_client_ms_per_tx": {
       "n": 59942,
-      "mean": 0.06856214276663855,
-      "p50": 0.06201416515978053,
-      "p90": 0.07044375000987202,
-      "p95": 0.08063479006523266,
-      "p99": 0.2866204176300946,
-      "max": 0.386724789859727
+      "mean": 0.11290897784518807,
+      "p50": 0.09464614499847812,
+      "p90": 0.11231491500439006,
+      "p95": 0.12177716499536473,
+      "p99": 0.7522760118507154,
+      "max": 1.2069510299988906
     },
     "monitor_batch_amortized": {
       "n": 59942,
-      "p50": 0.04195020999759436,
-      "p95": 0.04891812481218949,
-      "p99": 0.17518812499474734,
-      "max": 0.3066591650713235,
+      "n_percentiles": 59942,
+      "p50": 0.055029385002853815,
+      "p95": 0.07530345999839483,
+      "p99": 0.7345088700003544,
+      "max": 1.15519576999759,
       "hist": {
         "edges": [
           0.01,
           0.01778279410038923,
           0.03162277660168379,
-          0.05623413251903491,
+          0.056234132519034905,
           0.1,
           0.1778279410038923,
           0.31622776601683794,
@@ -564,14 +570,14 @@
           1.0,
           1.7782794100389228,
           3.1622776601683795,
-          5.623413251903491,
+          5.62341325190349,
           10.0,
           17.78279410038923,
           31.622776601683793,
           56.23413251903491,
           100.0,
           177.82794100389228,
-          316.22776601683796,
+          316.2277660168379,
           562.341325190349,
           1000.0,
           1778.2794100389228,
@@ -582,13 +588,13 @@
         "counts": [
           0,
           0,
-          58142,
-          1000,
-          400,
-          400,
+          32800,
+          25942,
+          200,
           0,
-          0,
-          0,
+          200,
+          600,
+          200,
           0,
           0,
           0,
@@ -609,16 +615,17 @@
     },
     "server_http_batch_ms_per_request": {
       "n": 300,
-      "p50": 10.152416944038123,
-      "p95": 12.459292018320411,
-      "p99": 51.79383303038776,
-      "max": 74.96062497375533,
+      "n_percentiles": 300,
+      "p50": 14.4995230002678,
+      "p95": 19.49707699895953,
+      "p99": 136.71757799966144,
+      "max": 235.6587939993915,
       "hist": {
         "edges": [
           0.01,
           0.01778279410038923,
           0.03162277660168379,
-          0.05623413251903491,
+          0.056234132519034905,
           0.1,
           0.1778279410038923,
           0.31622776601683794,
@@ -626,14 +633,14 @@
           1.0,
           1.7782794100389228,
           3.1622776601683795,
-          5.623413251903491,
+          5.62341325190349,
           10.0,
           17.78279410038923,
           31.622776601683793,
           56.23413251903491,
           100.0,
           177.82794100389228,
-          316.22776601683796,
+          316.2277660168379,
           562.341325190349,
           1000.0,
           1778.2794100389228,
@@ -653,13 +660,13 @@
           0,
           0,
           0,
-          122,
-          169,
+          0,
+          271,
+          21,
+          0,
           1,
-          5,
-          3,
-          0,
-          0,
+          6,
+          1,
           0,
           0,
           0,

@@ -17,8 +17,9 @@ in `PLAN.md`. Data sources, licences and citations are in [`data/README.md`](dat
 is in [`reports/report_skeleton.md`](reports/report_skeleton.md), and the demo runbook in
 [`docs/DEMO.md`](docs/DEMO.md).
 
-Every number below is copied from `reports/metrics/*.json` by `scripts/results_tables.py` (`make docs`), and
-each table names its source file.
+The audit summary and the results tables below are generated from `reports/metrics/*.json` by
+`scripts/results_tables.py` (`make docs`), and each one names its source file. The numbers in the surrounding text
+are written by hand: check them against the tables after a rerun.
 
 ## Contents
 
@@ -99,12 +100,13 @@ features, with one model each.
 
 ## Quickstart
 
-macOS arm64 with conda-forge (miniforge or mambaforge). Do not use a venv. pip LightGBM wheels look for
-libomp under `/opt/homebrew/opt/libomp/lib`, while conda-forge's LightGBM links llvm-openmp. Never
-`brew install libomp`: it would load two OpenMP runtimes.
+macOS arm64 or Linux x86-64, with conda-forge (conda, mamba or micromamba). Do not use a venv: the results come
+from the pinned conda-forge builds. On macOS, pip LightGBM wheels also look for libomp under
+`/opt/homebrew/opt/libomp/lib`, while conda-forge's LightGBM links llvm-openmp. Never `brew install libomp`: it
+would load two OpenMP runtimes.
 
 ```bash
-make env                  # conda env "fraud" (exact pins), pip install -e . --no-deps, kernel "Python (fraud)", lock file
+make env                  # conda env "fraud" (exact pins), pip install -e . --no-deps, kernel "Python (fraud)"
 conda activate fraud
 make data                 # 5 files (190 MB), md5-verified; data/processed/*.parquet; split counts checked
 make audit train evaluate # reports/metrics/{audit,train_*,eval_*}.json; models/<ds>-latest
@@ -115,11 +117,20 @@ make test                 # unit/API/SSE tests on a tiny synthetic model (no dat
 record-run notebooks test-data e2e`. `make help` lists every target. The Makefile finds the `fraud` env's
 Python on its own. Override it with `make <target> PYTHON=/path/to/python`.
 
+`make env` keeps an env that already exists and never touches the lock files. `make lock` rewrites this platform's
+lock from the installed env. If conda is not on the PATH, use `make env CONDA_BIN=/path/to/micromamba` (or conda).
+
+**On Linux**, everything runs the same way except for two small tools:
+
+- `open` is macOS only. Use `xdg-open`, or paste the URL into a browser.
+- The `sqlite3` command used in `docs/DEMO.md` comes with macOS but is not in the conda env. Install it with your
+  package manager, or use `fraudrt feedback export`, which does not need it.
+
 **Serve and open the dashboard:**
 
 ```bash
 fraudrt serve                                   # zenodo_v7-latest on http://127.0.0.1:8000; Ctrl-C to stop
-open http://127.0.0.1:8000/dashboard/
+open http://127.0.0.1:8000/dashboard/           # Linux: xdg-open
 fraudrt serve --model ulb-latest --port 8001 --db /tmp/fraudrt-scratch.sqlite   # another model, scratch DB
 ```
 
@@ -168,15 +179,19 @@ override it. Every command has `--help`.
 | `transfer` | ULB ↔ Zenodo cross-scoring, feature PSI/KS, domain classifier, score-PSI windows, alert-rate test, OOD false positives | `--ulb-model`, `--zenodo-model`, `--threads`, `--no-figures` | `transfer.json`, `transfer_*.png` |
 | `ablate` | post-hoc stress tests with the frozen config, evaluated on test | `--dataset`, `--suite full\|key`, `--rounds`, `--threads`, `--bootstrap`, `--no-figures` | `ablate_<ds>.json`, `ablate_<ds>_*.png` |
 | `serve` | FastAPI app + dashboard, one uvicorn worker, graceful Ctrl-C (exit 0) | `--host`, `--port` (0 = any free port), `--model REF`, `--models-dir`, `--db`, `--access-log` | `var/fraudrt.sqlite` (or `--db`) |
-| `replay` | replay a processed slice over HTTP on its event-time schedule; prints progress, lag and a summary | `--dataset`, `--split`, `--day YYYY-MM-DD`, `--start N`, `--limit N`, `--speed N\|max`, `--mode single\|batch`, `--url`, `--oracle`, `--run new\|current` | (the server's DB) |
-| `record-run` | in-process server with a fresh DB, an HTTP replay with an SSE client attached, then a batch pass | the selection options above, `--oracle`, `--no-batch-pass`, `--out`, `--db` | `reports/metrics/run_<ds>.json`, `var/run_<ds>.sqlite` |
-| `report-run` | single-request latency vs the logged `response_time_ms`; `--check-offline` recomputes every logged row (exit 1 unless max \|diff\| = 0); `--audit-analysis` runs the audit power table and simulation | `--run-json`, `--db`, `--check-offline`, `--audit-analysis`, `--sim-runs N`, `--exact-runs N`, `--audit-out`, `--json` | `audit_sampling.json`, `realtime_audit_*.png` (with `--audit-analysis`) |
+| `replay` | replay a processed slice over HTTP on its event-time schedule; prints progress, lag and a summary. `--day` is recorded with the run as its event-time window. `--run current` is refused (exit 2) under the same rule as `fresh: false` in the [API](#api-reference). Exits 1 if it does not finish with every response 200, for example when another run is opened meanwhile | `--dataset`, `--split`, `--day YYYY-MM-DD`, `--start N`, `--limit N`, `--speed N\|max`, `--mode single\|batch`, `--url`, `--oracle`, `--run new\|current` | (the server's DB) |
+| `record-run` | in-process server with a fresh DB, an HTTP replay with an SSE client attached, then a batch pass; exit 1 unless every request got 200, every row was written and the `--check-offline` conditions hold | the selection options above, `--oracle`, `--no-batch-pass`, `--out`, `--db` | `reports/metrics/run_<ds>.json`, `var/run_<ds>.sqlite` |
+| `report-run` | single-request latency vs the logged `response_time_ms`; reads the DB named in the run JSON, else `var/run_<ds>.sqlite`; `--check-offline` recomputes every logged row (exit 1 unless max \|diff\| = 0, decisions, model-only decisions and OOD flags all agree, and every recorded row of both passes is there); `--audit-analysis` runs the audit power table and simulation | `--run-json`, `--db`, `--check-offline`, `--audit-analysis`, `--sim-runs N`, `--exact-runs N`, `--audit-out`, `--json` | `audit_sampling.json`, `realtime_audit_*.png` (with `--audit-analysis`) |
 | `feedback export` | the feedback table (DB opened read-only) as CSV or JSON, then the usage rules on stderr | `--run-id`, `--format csv\|json`, `--out`, `--db` | `--out` or stdout |
-| `loadtest` | N concurrent clients against a running server, fresh ids | `--url`, `--concurrency`, `--duration`, `--dataset`, `--split`, `--pool`, `--run`, `--out` | `--out` |
+| `loadtest` | N concurrent clients against a running server, fresh ids; exit 1 on any transport error or non-200 response | `--url`, `--concurrency`, `--duration`, `--dataset`, `--split`, `--pool`, `--run`, `--out` | `--out` |
 
 `--dataset` accepts `ulb`, `zenodo_v7` and the alias `zenodo`. A model `REF` is a model id, a
 `<dataset>-latest` alias, or an artifact path. `make train` repoints `models/<ds>-latest`. Use
 `train --quick` or `--no-latest` to experiment without moving it.
+
+A replay keeps the data's own spacing. It skips a gap only if the gap is longer than 10 event-minutes and waiting for
+it would also take more than 2 wall seconds. Neither dataset has such a gap (the largest is 577 s, in Zenodo), so
+these replays skip nothing.
 
 ## API reference
 
@@ -192,9 +207,9 @@ The API is served by `fraudrt serve` (default `http://127.0.0.1:8000`). POST bod
 | `GET /v1/alerts`, `GET /v1/alerts/{id}` | list (`?state=&kind=&queue=open\|audit\|resolved&run_id=&limit=`); one alert with its event history (404 if unknown) |
 | `POST /v1/alerts/{id}/ack` | `{"analyst", "note"?}`: NEW → ACKNOWLEDGED |
 | `POST /v1/alerts/{id}/resolve` | `{"resolution": "CONFIRMED_FRAUD"\|"FALSE_POSITIVE", "analyst": str, "note": str\|null, "actor": "human"\|"oracle"}` (actor defaults to human). Resolving from NEW records an implicit ACK; the same resolution again → 200 unchanged; a different one → 409. Exactly one feedback row per resolved alert |
-| `GET /v1/feedback/export`, `GET /v1/feedback/summary` | retraining labels with provenance (`?run_id=&format=json\|csv`); counts, analyst-confirmed precision (simulated/manual), HT audit estimate |
+| `GET /v1/feedback/export`, `GET /v1/feedback/summary` | retraining labels with provenance (`?run_id=&format=json\|csv`; `run_id` must match `^[A-Za-z0-9_.:-]{1,128}$`, else 422); counts, analyst-confirmed precision (simulated/manual), HT audit estimate. While any audit is unresolved the estimate and its spread are `null` and `complete` is false, because counting a pending audit as "no fraud" would bias it low; the Clopper-Pearson bound stays |
 | `GET /v1/models`, `POST /v1/models/{id}/activate` | list artifacts; hot swap (resets the monitor windows and drift reference) |
-| `POST /v1/replay/{start,pause,resume,stop,speed}`, `GET /v1/replay/status` | in-process replay; start body `{dataset, split, day?, speed?, oracle, fresh, start?, limit?}` (409 while one runs) |
+| `POST /v1/replay/{start,pause,resume,stop,speed}`, `GET /v1/replay/status` | in-process replay; start body `{dataset, split, day?, speed?, oracle, fresh, start?, limit?}`. 409 while one runs, and with `fresh: false` when the current run carries another dataset (or none) or the slice lies outside its event-time window |
 | `GET /v1/stats`, `GET /healthz`, `GET /readyz`, `/dashboard/` | counters, latency, drift, writer and hub state; liveness; readiness (503 without a model or writer); the static UI |
 
 **Request** (`POST /v1/score`):
@@ -225,10 +240,10 @@ The API is served by `fraudrt serve` (default `http://127.0.0.1:8000`). POST bod
 | code | when |
 |---|---|
 | 404 | unknown alert, model or run |
-| 409 | the same `transaction_id` with a different payload in the same run; opening a run or starting a replay while a replay runs; changing a terminal alert resolution or acknowledging a resolved alert; activating a model whose selftest fails |
+| 409 | the same `transaction_id` with a different payload in the same run; opening a run or starting a replay while a replay runs; a replay with `fresh: false` that does not match the current run; changing a terminal alert resolution or acknowledging a resolved alert; activating a model whose artifact is damaged or whose selftest fails |
 | 413 | a batch of more than 500 items |
-| 422 | validation: a missing or extra field, a non-finite value (a NaN gets 422, never 500), a type error or a value out of bounds. The detail is `[{"loc", "msg", "type"}]` |
-| 503 | fail closed: no model loaded, no open run, the DB writer dead or its queue over 80% full; replay unavailable |
+| 422 | validation: a missing or extra field, a non-finite value (a NaN gets 422, never 500), a type error or a value out of bounds. The detail is `[{"loc", "msg", "type"}]`, at most the first 50 errors |
+| 503 | fail closed: no model loaded, no open run, the DB writer dead or its queue over 80% full, or a request (such as a large batch) that does not fit in the queue; replay unavailable. The writer is checked before anything is changed, so a refused request can be sent again as is |
 
 ## Results
 
@@ -244,7 +259,7 @@ frauds". Policy CIs are conditional on the val-fitted thresholds.
 | LightGBM PR-AUC (15 leaves, k = 858 trees) | **0.801 [0.711, 0.880]** |
 | LR baseline PR-AUC (C = 1, balanced) | 0.752 [0.632, 0.859] |
 | ΔPR-AUC LightGBM − LR (paired) | +0.049 [-0.011, +0.123]: numerically better, not statistically established (paired 95% CI includes 0) |
-| LightGBM ROC-AUC | 0.980 [0.965, 0.993] |
+| ROC-AUC LightGBM / LR | 0.980 [0.965, 0.993] / 0.982 [0.967, 0.994] |
 | Val PR-AUC, LightGBM / LR (in-sample to selection) | 0.775 / 0.744 |
 | Random 5-fold CV PR-AUC (optimism check, not the protocol) | 0.858 |
 | IsolationForest / Mahalanobis PR-AUC (unsupervised, reported only) | 0.037 / 0.038 |
@@ -266,8 +281,8 @@ Post-hoc stress tests on ULB test (PR-AUC; not used for any choice): reference 0
 Source: `reports/metrics/eval_ulb.json`, `reports/metrics/train_ulb.json`, `reports/metrics/ablate_ulb.json`.
 <!-- END generated:ulb -->
 
-LightGBM is numerically better than the LR baseline. The paired CI of the difference includes 0, so the
-difference is not statistically established.
+LightGBM is numerically better than the LR baseline on PR-AUC, the primary metric. The paired CI of the difference
+includes 0, so the difference is not statistically established. On ROC-AUC the two are level.
 
 ### Zenodo v7: not evidence of model quality
 
@@ -275,7 +290,7 @@ difference is not statistically established.
 | Zenodo v7 test (12,741 rows, 19 known frauds) | value |
 |---|---|
 | PR-AUC LightGBM / LR / IsolationForest / Mahalanobis | 1.000 / 1.000 / 1.000 / 1.000 |
-| Trees (k) | 1500 (the 1,500-round cap: val AP is 1.0 throughout; reported, not tuned) |
+| Trees (k) | 1500 (the 1,500-round cap: val AP 1.000 at the cap, best 1.000; reported, not tuned) |
 | Policy: BLOCK / REVIEW | 19 (19 known frauds) / 3 (all labelled legit; those labels are unverified) |
 | Alerts vs val-expected | 22 vs 37.7 (lower-tail Poisson p = 0.004) |
 | Incumbent `fraud_probability` (agreement with logged labels, not a model comparison) | TP 18, FP 3, FN 1; AP 0.937 |
@@ -320,22 +335,22 @@ Source: `reports/metrics/transfer.json`.
 ### Realtime
 
 <!-- BEGIN generated:realtime -->
-Recorded run `replay-20261223T173612-5978d5`: the ULB test window (59,942 transactions) replayed at max speed, one POST /v1/score per transaction over loopback, with an SSE client and the oracle analyst attached. Setup: server (uvicorn, 1 worker), DB writer, SSE listener and the replay client in one process on one machine (loopback HTTP); shared GIL.
+Recorded run `replay-20261224T010104-4516cb`: the ULB test window (59,942 transactions) replayed at max speed, one POST /v1/score per transaction over loopback, with an SSE client and the oracle analyst attached. Setup: server (uvicorn, 1 worker), DB writer, SSE listener and the replay client in one process on one machine (loopback HTTP); shared GIL; Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39.
 
 | single-request latency, ms | n | p50 | p95 | p99 | target p95 |
 |---|---|---|---|---|---|
-| service time (handler entry → response ready) | 59,942 | 0.075 | 0.196 | 0.293 | ≤ 2 |
-| server HTTP time (ASGI middleware) | 59,942 | 0.184 | 0.247 | 0.301 | ≤ 5 |
-| loopback client time (httpx) | 59,942 | 0.565 | 1.181 | 1.468 | ≤ 10 |
-| decision → SSE receipt (alert events) | 126 | 0.523 | 0.992 | 1.192 | ≤ 50 |
+| service time (handler entry → response ready) | 59,942 | 0.235 | 0.396 | 0.540 | ≤ 2 |
+| server HTTP time (ASGI middleware) | 59,942 | 0.533 | 0.761 | 0.961 | ≤ 5 |
+| loopback client time (httpx) | 59,942 | 1.401 | 1.840 | 2.231 | ≤ 10 |
+| decision → SSE receipt (alert events) | 130 | 0.940 | 2.352 | 3.163 | ≤ 50 |
 | logged response_time_ms (includes network/DB; provenance unverified) | 56,961 | 372 | 449 | 480 | - |
 
 - **Not like for like.** The logged 372 ms mean (p95 449 ms) is the original system's logged response_time_ms (includes network/DB; provenance unverified). Ours is one machine over loopback. Only single-request latency is compared with it.
-- **Counts.** 59,942 of 59,942 requests returned 200; 59,942 scored_tx rows (writer flushed: True). Decisions: BLOCK 64, REVIEW 52, ALLOW 59,826. Alerts: MODEL 116, AUDIT 10.
+- **Counts.** 59,942 of 59,942 requests returned 200; 59,942 scored_tx rows (writer flushed: True). Decisions: BLOCK 64, REVIEW 52, ALLOW 59,826. Alerts: MODEL 116, AUDIT 14.
 - **Known frauds.** 62 of 77 alerted; 15 let through as ALLOW. Analyst-confirmed precision (simulated/manual, here the oracle): 0.534 (62 of 116).
-- **Throughput.** 1,317 tx/s in single mode (client, server and writer share one process). Batch pass: 13,433 tx/s, amortized service time p50 0.042 ms per transaction.
+- **Throughput.** 660 tx/s in single mode (client, server and writer share one process). Batch pass: 8,031 tx/s, amortized service time p50 0.055 ms per transaction.
 - **Online = offline.** 119,884 logged rows recomputed offline: max |diff| raw score 0.0, risk 0.0; decision agreement 1.0.
-- **Audit sample.** 10 audits in this run; Horvitz-Thompson estimate of missed frauds 0.0 (se 0.0) against the true 15. Too few audits to estimate anything: see the simulation below.
+- **Audit sample.** 14 audits in this run; Horvitz-Thompson estimate of missed frauds 0.0 (se 0.0) against the true 15. Too few audits to estimate anything: see the simulation below.
 - **Audit simulation.** Over 10,000 run_ids on ULB test, the mean HT estimate is 18.0 (Monte Carlo 95% interval 11.2 to 24.8) against the true 15 missed known frauds; a single run finds at least one fraud with probability 0.143. Expected audits per run: ULB test 12.1 (0.20 per 1,000), Zenodo test 29.4 (2.31 per 1,000).
 
 Source: `reports/metrics/run_ulb.json`, `reports/metrics/audit_sampling.json`.
@@ -351,8 +366,10 @@ from `run_ulb.json` and its run DB. Figures are in `reports/figures/` (`model_*`
   features are impossible.
 - **The Zenodo data looks synthetic.** Its observed properties are inconsistent with the README (see the
   audit), and its classes are separable by single features. We don't claim to know how the data was produced.
-- **Label bias.** Zenodo labels come from reviewing the incumbent's BLOCKs, so they are biased towards it.
-  Labels on ALLOW rows are largely unverified. Comparisons with the incumbent are therefore "agreement with
+- **Label bias.** According to the dataset's README, only the incumbent's BLOCKs were reviewed and ALLOWs were
+  labelled 0 automatically. The data does not fully match that (11 ALLOW rows carry label 1; claim C08 in the
+  audit), but if it is broadly right, the labels are biased towards the incumbent and most ALLOW labels are
+  unverified. Comparisons with the incumbent are therefore "agreement with
   logged labels", not model comparisons.
 - **A small test set.** ULB test has 77 frauds in one 8-hour evening window, so every ULB test metric has a
   wide CI.
@@ -360,13 +377,16 @@ from `run_ulb.json` and its run DB. Figures are in `reports/figures/` (`model_*`
   hour-feature check), so the test set is not perfectly fresh.
 - **Simulated feedback.** The oracle analyst resolves alerts from held-out labels (`actor = oracle`). The
   audit sample shows the mechanism but is far too small at demo rates to estimate anything.
+- **One planned check was cut.** The grouped cross-validation check (item 7 of the plan's cut-list) was not built.
+  The evaluation rests on the time split, and random 5-fold CV is reported only to show its optimism.
 - **A single process.** One uvicorn worker, with the replay client on the same machine. Latencies are
   loopback numbers, not network numbers, and nothing here tests multiple workers or hosts.
 
 ## Repository layout
 
 ```
-README.md  PLAN.md  pyproject.toml  environment.yml  conda-osx-arm64.lock  Makefile  .gitignore  configs/default.toml
+README.md  PLAN.md  pyproject.toml  environment.yml  Makefile  .gitignore  configs/default.toml
+conda-osx-arm64.lock  conda-linux-64.lock (full explicit locks)
 data/README.md (sources, md5, licences, citations)   data/raw/  data/processed/        (git-ignored)
 models/  var/ (SQLite DBs)                                                           (git-ignored)
 examples/            v5_paysim_422.json  v5_paysim_ood.json  ulb_test_fraud.json (curl payloads)
@@ -403,8 +423,13 @@ pickles.
 
 - **Markers.** `pyproject.toml` sets `addopts = "-q -m 'not e2e and not data'"`. The last `-m` on the
   command line wins, so `-m data` and `-m e2e` override the default.
+- **What `make test-data` needs.** Some of these tests check the reports against the models, so the reports in
+  `reports/metrics/` must describe your current `models/*-latest`. The committed reports describe the models they
+  were made from, and models are not committed. After `make data train`, run
+  `make audit evaluate transfer ablate record-run notebooks` first (or just `make all`).
 - **Skips.** Data and e2e tests skip with a clear message when `data/processed` or a model is missing
-  (`tests/helpers.py`: `require_processed`, `require_model`).
+  (`tests/helpers.py`: `require_processed`, `require_model`). Tests of a report that was made from another model
+  skip too, and name the make target that regenerates it.
 - **Async tests** use `@pytest.mark.anyio` on the asyncio backend.
 - **Test bounds.** The tests use looser latency bounds than the targets.
 
@@ -412,9 +437,13 @@ pickles.
 
 - **Exact pins.** `environment.yml` pins every direct dependency (Python 3.12.13, numpy 2.5.2, pandas 3.0.6,
   scikit-learn 1.9.1, LightGBM 4.7.0, FastAPI 0.162 via `fastapi-core`, Starlette 1.10, uvicorn 0.54, pydantic
-  2.14, httpx 0.28, httpx2 2.16 for Starlette's TestClient, pytest 9.2, ...). `conda-osx-arm64.lock` is the
-  full explicit lock with md5s (`conda list -n fraud --explicit --md5`). To rebuild the env from it exactly,
-  run `conda create -n fraud --file conda-osx-arm64.lock`, then the pip and kernel steps of `make env`.
+  2.14, httpx 0.28, httpx2 2.16 for Starlette's TestClient, pytest 9.2, ...). `conda-osx-arm64.lock` and
+  `conda-linux-64.lock` are the full explicit locks with md5s (`make lock`). To rebuild the env from one exactly,
+  run `conda create -n fraud --file conda-<platform>.lock`, then `make env`: it keeps the env and does the pip and
+  kernel steps.
+- **Across platforms.** Retraining on Linux x86-64 chose the same configurations, tree counts and thresholds as on
+  macOS arm64, and every number in the two `train_*.json` files agreed to a relative difference below 1e-13
+  (timings ignored). Latency and throughput depend on the machine.
 - **Determinism.** LightGBM trains with `deterministic=True, force_row_wise=True, seed=42`, and serving uses
   `num_threads=1`. Splits are fixed time intervals with asserted counts. Bootstraps are seeded. An audit sample
   is a pure function of `(run_id, transaction_id)`.
@@ -430,7 +459,12 @@ pickles.
   - It reports the elapsed time, the status, whether the original `data/raw` changed, and how the regenerated
     metrics compare with the ones in the original tree (`scripts/compare_metrics.py`).
   - It never runs `git clean` and never writes into the original tree. The temp dir is kept for inspection.
-  - **Last run (2026-12-24, Apple M5, 10 cores, 16 GB):** PASS in 11 min 29 s. Every step of `make all`
+  - **Last run (2026-12-24, Linux x86-64 cloud VM, 4 cores, 16 GB):** PASS in 17 min 44 s, with 422 default, 60 data and
+    3 e2e tests passing and all four notebooks executed. The `train_*`, `eval_*`, `transfer` and `ablate_*` numbers
+    match the committed ones to a relative difference below 1e-13. In `audit.json`, five ULB learning-curve
+    summaries moved by up to 0.16% (the two runs used different thread counts); no claim uses them.
+    Online = offline was bit-exact, and `data/raw` was unchanged.
+  - **Earlier macOS run (2026-12-24, Apple M5, 10 cores, 16 GB; before the later code fixes):** PASS in 11 min 29 s. Every step of `make all`
     succeeded, including the default tests, `-m data` and `-m e2e`, and all four notebooks. The regenerated
     `audit`, `train_*`, `eval_*`, `transfer` and `ablate_*` JSONs match the original tree's in every
     compared numeric field (max relative difference 0; timings and paths are ignored). `run_ulb.json` and
@@ -450,5 +484,6 @@ canonical frame, the splits, and what never to commit.
   Banking Fraud Detection Dataset from a Live Cloud-Based Deep Learning System*, doi:10.5281/zenodo.20359708.
   Concept DOI 10.5281/zenodo.20030064; CC BY 4.0. The surname is spelled differently in the two versions.
 - **ULB credit-card data:** Machine Learning Group, ULB, via Kaggle; licence ODbL / DbCL. See Dal Pozzolo et
-  al. 2015 (IEEE SSCI, doi:10.1109/SSCI.2015.33) and Dal Pozzolo et al. 2014 (ESWA 41(10)).
+  al. 2015 (IEEE SSCI, doi:10.1109/SSCI.2015.33) and Dal Pozzolo et al. 2014 (ESWA 41(10),
+  doi:10.1016/j.eswa.2014.02.026).
 - **Code:** MIT (`pyproject.toml`).

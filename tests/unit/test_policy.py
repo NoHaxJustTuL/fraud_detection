@@ -74,6 +74,13 @@ def test_snap_back_to_last_true_positive():
     assert pol.k_star == 12 and math.isclose(pol.t_block, 0.9)
 
 
+def test_precision_must_hold_at_every_cut_above_k_star():
+    # 10 frauds, 3 legit (precision dips to 10/13), then 30 frauds: precision is back at 40/43 = 0.93 at cut 43
+    y = np.concatenate([np.ones(10, int), np.zeros(3, int), np.ones(30, int), np.zeros(3000, int)])
+    pol = fit_policy(np.linspace(1.0, 0.0, len(y)), y)
+    assert pol.k_star == 10 and pol.tp_at_k == 10
+
+
 def test_decide_and_ood_escalation():
     assert decide(0.9, 0.8, 0.1) == BLOCK
     assert decide(0.2, 0.8, 0.1) == REVIEW

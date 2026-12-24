@@ -202,8 +202,13 @@ out.model = {id: s.model.model_id, stale: s.modelStale, match: D.modelMatch(s)};
 D.applyEvent(s, "stats", {n_scored: 99}, live);
 D.applyEvent(s, "drift", {psi_state: "ALARM"}, live);
 out.statsDrift = [s.stats.n_scored, s.drift.psi_state];
+D.beginAction(s, "a4", "confirm");
 D.applyEvent(s, "reset", {reason: "run_start", run: {run_id: "R2", dataset: "ulb"}}, live);
 out.afterReset = {alerts: s.alerts.size, index: s.index.size, feed: s.feed.length, run: s.run.run_id, stats: s.stats, match: D.modelMatch(s)};
+// the answer to the confirm sent before the reset arrives after it
+D.finishAction(s, "a4", {ok: true, status: 200, data: Object.assign(A("a4", "MODEL", "REVIEW", "CONFIRMED_FRAUD", 3), {updated_at: 9})});
+D.finishAction(s, "a4", {ok: false, status: 409, error: "409"});
+out.lateAnswer = {alerts: s.alerts.size, index: s.index.size, errors: s.errors.size, txSeen: s.txSeen, rejected: [s.rejected.length, s.rejectedTotal]};
 out.errorText422 = D.errorText(422, {detail: [{loc: ["body", "amount"], msg: "Input should be a finite number", type: "finite_number"}]});
 out.fmt = {tiny: D.fmtRisk(1e-6), block: D.fmtRisk(0.99973), ms: D.fmtMs(0.091), thr: D.fmtThr(3.89e-5), q: D.quantile([1, 2, 3, 4], 0.5)};
 D.applyEvent(s, "snapshot", {error: "snapshot unavailable"}, {nowMs: now, sinceOpenMs: 0});
@@ -244,6 +249,81 @@ def test_state_logic_follows_the_event_contract():
     assert out["model"] == {"id": "m2", "stale": True, "match": "mismatch"}
     assert out["statsDrift"] == [99, "ALARM"]
     assert out["afterReset"] == {"alerts": 0, "index": 0, "feed": 0, "run": "R2", "stats": None, "match": "match"}
+    assert out["lateAnswer"] == {"alerts": 0, "index": 0, "errors": 0, "txSeen": 0, "rejected": [0, 0]}
     assert out["errorText422"] == "422 Invalid: body.amount: Input should be a finite number"
     assert out["fmt"] == {"tiny": "<0.01%", "block": "99.97%", "ms": "91 µs", "thr": "3.89e-5", "q": 2}
     assert out["snapshotError"] == "snapshot unavailable"
+
+
+NODE_QUEUE = r"""
+const D = require(process.env.APP_JS);
+const out = {};
+const s = D.createStore();
+D.applyEvent(s, "reset", {reason: "run_start", run: {run_id: "R1"}});
+const add = (id, t, extra) => D.applyEvent(s, "alert", Object.assign({alert_id: id, run_id: "R1", kind: "MODEL", state: "NEW",
+  decision: "BLOCK", decided_at: t, created_at: t, updated_at: t}, extra));
+const view = (shown, held) => { const v = D.queueView(s, "open", shown, held); return [v.items.map((a) => a.alert_id), v.waiting]; };
+add("a", 1); add("b", 2);
+out.first = view([], true);
+add("c", 3);
+add("b", 2, {state: "CONFIRMED_FRAUD", updated_at: 4});
+out.held = view(["b", "a"], true);
+out.released = view(["b", "a"], false);
+D.applyEvent(s, "reset", {reason: "run_start", run: {run_id: "R1"}});
+add("d", 5);
+out.newRun = view(["b", "a"], true);
+
+// a DOM stand-in that records which nodes are ever detached or moved
+const touched = [];
+const parent = {
+  childNodes: [],
+  get firstChild() { return this.childNodes[0] || null; },
+  removeChild(n) { touched.push(n.id); this.childNodes.splice(this.childNodes.indexOf(n), 1); },
+  insertBefore(n, ref) {
+    if (this.childNodes.includes(n)) this.removeChild(n);
+    this.childNodes.splice(ref ? this.childNodes.indexOf(ref) : this.childNodes.length, 0, n);
+  },
+};
+const node = (id) => ({id, get nextSibling() { return parent.childNodes[parent.childNodes.indexOf(this) + 1] || null; }});
+const [a, b, c, d] = ["a", "b", "c", "d"].map(node);
+const sync = (...els) => { touched.length = 0; D.syncChildren(parent, els); return [parent.childNodes.map((n) => n.id).join(""), touched.join("")]; };
+out.sync = [sync(b, a), sync(c, b, a), sync(c, a), sync(c, d, a), sync(a, c), sync()];
+
+out.click = [D.clickAllowed(null, "a"), D.clickAllowed({id: "a"}, "a"), D.clickAllowed({id: "b"}, "a"), D.clickAllowed({id: null}, "a")];
+
+const failed = {run_id: "R1", finished_at: 10, error: "writer down"};
+const msg = (r, seen) => D.replayMessage(r, "422 bad day", "error", seen).msg;
+out.replay = [msg(failed, null), msg(failed, D.replayErrorKey(failed)), msg(Object.assign({}, failed, {finished_at: 20}), D.replayErrorKey(failed)),
+  msg({run_id: "R1", error: null}, null), msg(null, null)];
+
+const est = (estimate, selected, resolved) => D.auditEstimateText({selected, resolved, estimate: {estimate, se: estimate == null ? null : 19.5}});
+out.audit = [est(20, 3, 3), est(null, 3, 1), est(null, 3, 2), est(null, 0, 0), D.auditEstimateText(null)];
+console.log(JSON.stringify(out));
+"""
+
+
+@pytest.mark.skipif(NODE is None, reason="node not installed")
+def test_queue_rows_stay_put_and_messages():
+    r = subprocess.run([NODE, "-e", NODE_QUEUE], capture_output=True, text=True, timeout=30,
+                       env={**os.environ, "APP_JS": str(APP_JS)})
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout)
+    # while the analyst is in the list: same rows, same order (a resolved one too), arrivals only counted
+    assert out["first"] == [["b", "a"], 0]
+    assert out["held"] == [["b", "a"], 1]
+    assert out["released"] == [["c", "a"], 0] and out["newRun"] == [["d"], 0]
+    # [children after, nodes detached]: rows that stay are never detached (that would drop focus and clicks)
+    assert out["sync"] == [["ba", ""], ["cba", ""], ["ca", "b"], ["cda", ""], ["ac", "da"], ["", "ac"]]
+    # a mouse click counts only for the alert the pointer was moved onto
+    assert out["click"] == [True, True, False, False]
+    # a replay's error shows until the next action, a later failure shows again
+    assert out["replay"] == ["replay error: writer down", "422 bad day", "replay error: writer down", "422 bad day", "422 bad day"]
+    assert out["audit"] == ["HT missed frauds 20.0 (SE 19.5)", "HT estimate pending (2 audits open)",
+                            "HT estimate pending (1 audit open)", "", ""]
+
+
+def test_queue_render_uses_the_keyed_helpers():
+    js = read(APP_JS)
+    assert 'D.syncChildren(byId("alert-list"), rows)' in js and "D.queueView(store, ui.queue," in js
+    assert 'byId("alert-list").replaceChildren' not in js and 'byId("detail-actions").replaceChildren' not in js
+    assert "D.clickAllowed(e.detail ? ui.aim : null, id)" in js

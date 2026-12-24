@@ -1,4 +1,5 @@
-# conda-forge environment for fraudrt (exact pins; see conda-osx-arm64.lock for the full explicit lock).
+# conda-forge environment for fraudrt (exact pins; conda-osx-arm64.lock and conda-linux-64.lock are the full
+# explicit locks).
 #   mamba env create -f environment.yml
 #   conda activate fraud
 #   pip install -e . --no-deps --no-build-isolation
@@ -14,6 +15,7 @@ dependencies:
   - pyarrow=26.0.1
   - scikit-learn=1.9.1
   - scipy=1.18.0
+  - threadpoolctl=3.8.0
   - lightgbm=4.7.0
   # fastapi-core, not the fastapi metapackage (that one adds fastapi-cli and the OpenTelemetry SDK)
   - fastapi-core=0.162.0

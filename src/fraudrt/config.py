@@ -89,6 +89,7 @@ class MonitorConfig:
     psi_alarm: float = 0.25
     poisson_p: float = 1e-3
     snapshot_s: float = 5
+    latency_samples: int = 10_000
 
 
 @dataclass(frozen=True)
@@ -104,7 +105,6 @@ class SseConfig:
     ring: int = 2000
     client_queue: int = 1000
     tx_rate: float = 10
-    ping_s: float = 15
 
 
 @dataclass(frozen=True)
@@ -121,6 +121,16 @@ class Config:
 
     def replace(self, **sections: Any) -> "Config":
         return dataclasses.replace(self, **sections)
+
+    def rel(self, path: str | Path) -> str:
+        """``path`` as stored in committed reports: relative to the project root when it lies inside it."""
+        p, root = Path(path).resolve(), Path(self.root).resolve()
+        return p.relative_to(root).as_posix() if p.is_relative_to(root) else str(p)
+
+    def resolve(self, path: str | Path) -> Path:
+        """Inverse of :meth:`rel`: a stored path as an absolute one."""
+        p = Path(path).expanduser()
+        return p if p.is_absolute() else Path(self.root) / p
 
 
 _SECTIONS: dict[str, type] = {

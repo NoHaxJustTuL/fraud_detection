@@ -30,6 +30,7 @@ METADATA KEYS (metadata.json; written by the modeling pipeline, read by fraudrt.
                          "decision"}]  (golden rows; recomputed on load and compared bit-exactly)
     best_iteration     k (int)       num_trees == best_iteration == k
     num_trees          k (int)
+    model_md5          md5 of model.txt, checked before LightGBM parses it (absent in older artifacts)
     params             LightGBM params used
     grid_choice        {"num_leaves", "min_data_in_leaf", "scale_pos_weight"}
     metrics            {"val": {...}, "test": {...} | null}  (val in-sample to selection, labelled)
@@ -42,7 +43,9 @@ METADATA KEYS (metadata.json; written by the modeling pipeline, read by fraudrt.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import logging
 import math
 import os
 import platform
@@ -53,15 +56,15 @@ from typing import Any, Mapping
 
 import numpy as np
 
+from fraudrt.explain import REASON_LEVELS
 from fraudrt.features import FEATURE_ORDER, RAW_INPUTS
+
+log = logging.getLogger(__name__)
 
 ARTIFACT_VERSION = 1
 INPUT_BOUNDS = {"amount": [0.0, 1e7], "v_abs_max": 1000.0, "event_time": [946_684_800.0, 4_102_444_800.0]}
 OOD_MARGIN = 0.25
 ZERO_PADDED_MIN = 3
-REASON_LEVELS: tuple[float, ...] = (
-    0.0, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.975, 0.99, 0.995, 0.999, 1.0,
-)
 
 
 def clean_json(obj: Any) -> Any:
@@ -193,6 +196,7 @@ def save_artifact(
         raise AssertionError(f"best_iteration {meta.get('best_iteration')} != num_trees {k}")
     meta["best_iteration"] = k
     booster.save_model(str(out / "model.txt"))
+    meta["model_md5"] = hashlib.md5((out / "model.txt").read_bytes()).hexdigest()
     dump_json(meta, out / "metadata.json")
     for fname, content in (files or {}).items():
         mode = "wb" if isinstance(content, bytes) else "w"
@@ -223,12 +227,30 @@ def read_metadata(path: str | Path) -> dict:
     return json.loads((Path(path) / "metadata.json").read_text())
 
 
+def read_model_text(path: Path, meta: Mapping[str, Any]) -> str:
+    """``model.txt``, verified whole. LightGBM's native parser crashes the process on a truncated file (SIGSEGV or
+    SIGABRT, no Python exception), so it must never see one. Artifacts without ``model_md5`` get a weaker check:
+    the ``end of trees`` line, which follows the last tree."""
+    try:
+        data = (path / "model.txt").read_bytes()
+    except FileNotFoundError:
+        raise AssertionError(f"{path.name}: model.txt is missing") from None
+    want = meta.get("model_md5")
+    if want is not None:
+        whole = hashlib.md5(data).hexdigest() == want
+    else:
+        whole = b"\nend of trees\n" in data
+    if not whole:
+        raise AssertionError(f"{path.name}: model.txt is truncated or modified")
+    return data.decode()
+
+
 def load_artifact(ref: str | Path, models_dir: str | Path | None = None) -> Artifact:
     import lightgbm as lgb
 
     path = resolve_ref(ref, models_dir)
     meta = read_metadata(path)
-    booster = lgb.Booster(model_file=str(path / "model.txt"))
+    booster = lgb.Booster(model_str=read_model_text(path, meta))
     if booster.num_trees() != int(meta["num_trees"]) or int(meta["best_iteration"]) != booster.num_trees():
         raise AssertionError(f"{path.name}: num_trees {booster.num_trees()} != metadata {meta['num_trees']}")
     if list(meta["feature_order"]) != list(FEATURE_ORDER):
@@ -248,7 +270,13 @@ def list_artifacts(models_dir: str | Path) -> list[dict]:
     for d in sorted(models.iterdir()):
         if d.is_symlink() or not d.is_dir() or not (d / "metadata.json").is_file():
             continue
-        meta = read_metadata(d)
+        try:
+            meta = read_metadata(d)
+            if not isinstance(meta, dict):
+                raise ValueError("not a JSON object")
+        except (OSError, ValueError) as exc:
+            log.warning("skipping %s: unreadable metadata.json (%s)", d, exc)
+            continue
         out.append(
             {
                 "model_id": meta.get("model_id", d.name),

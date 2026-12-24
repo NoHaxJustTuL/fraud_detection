@@ -131,7 +131,6 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
       "observed": "56,962 unique ids (0 duplicates), but none is 8-character hex (0); lengths 15 characters: 56,962; 56,962 are 'TXN' + 12 upper-case alphanumerics",
@@ -205,7 +204,6 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
       "observed": "min 0.02, max 149,081.06, median 33.14, mean 212.55, SD 1,792.27 (README 0.01-25,691.16, median 49.88, mean 134.27, SD 312.84); the README maximum equals ULB's maximum Amount (25,691.16); fraud median 15,121.88 vs legit 32.99",
@@ -252,7 +250,6 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
       "observed": "SDs of v1..v28 are flat at 1.17-1.24 (legit rows 1.163-1.175), not decreasing with the component index (Spearman -0.24) as PCA components do (ULB V1 1.96 down to V28 0.33, Spearman -1.00); max |skew| 0.90 vs ULB 11.2; max excess kurtosis 7.8 vs ULB 933",
@@ -278,9 +275,9 @@
         "ulb_max_abs_skew": 11.19209119221281,
         "zenodo_max_kurtosis": 7.8205418412723855,
         "ulb_max_kurtosis": 933.3975020960185,
-        "zenodo_max_abs_corr": 0.10076197707520028,
+        "zenodo_max_abs_corr": 0.10076197707520025,
         "zenodo_legit_max_abs_corr": 0.015604668555940669,
-        "ulb_max_abs_corr": 2.2903396149918127e-14
+        "ulb_max_abs_corr": 2.2906506913213374e-14
       }
     },
     {
@@ -306,9 +303,9 @@
       "evidence": {
         "exact_matches": 0,
         "positive_control_rows": 9,
-        "nn_min": 2.6359996960967833,
-        "nn_median": 4.807942041439342,
-        "ulb_self_nn_median": 0.6254424259329545,
+        "nn_min": 2.635999696096783,
+        "nn_median": 4.807942041439343,
+        "ulb_self_nn_median": 0.6254424259329538,
         "ulb_20pct_split": [
           56962,
           98
@@ -333,7 +330,6 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
       "observed": "11 ALLOW rows carry is_fraud = 1, which cannot happen if ALLOWs were auto-labelled 0 (usage note 4 calls them 'confirmed false negatives'); 11 of 98 BLOCK rows are labelled 0; BLOCK count 98 vs fraud count 98 (FP = 11, FN = 11): the BLOCK count equals the fraud count exactly, with FP = FN = 11",
@@ -373,7 +369,6 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
       "observed": "11 false negatives (ALLOW, is_fraud = 1) with fraud_probability 0.13-0.41; 3 lie in 0.30-0.42",
@@ -415,12 +410,12 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
-      "observed": "0 violations: BLOCK rows have fraud_probability 0.44-0.97 (98), ALLOW rows 0.00-0.41 (56,864); HIGH -> BLOCK 73/73; the cut gives BLOCK count = fraud count = 98 with FP = 11, FN = 11",
+      "observed": "0 violations: BLOCK rows have fraud_probability 0.44-0.97 (98), ALLOW rows 0.00-0.41 (56,864); HIGH -> BLOCK 73/73; the cut gives BLOCK count = fraud count = 98 with FP = 11, FN = 11. This verdict covers v7 (and v5's January rows) only: 423 of v5's 432 extra rows carry a recommendation that is neither BLOCK nor ALLOW, with fraud_probability up to 68.41",
       "verdict": "CONSISTENT",
       "evidence": {
+        "v5_extras_not_block_or_allow": 423,
         "violations": 0,
         "block_p_range": [
           0.44,
@@ -456,7 +451,6 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
       "observed": "observed fraud_probability by level: LOW 0.00-0.41 (n = 56,864), MEDIUM 0.44-0.58 (n = 25), HIGH 0.60-0.97 (n = 73); 12,672 LOW rows have p >= 0.30 and all 12,672 rows with p in 0.30-0.43 are LOW",
@@ -514,7 +508,6 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
       "observed": "25 of 25 MEDIUM rows are BLOCK (none is ALLOW): MEDIUM is BLOCK, not ALLOW",
@@ -555,7 +548,6 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
       "observed": "range 0.00-0.97 (86 distinct 2-decimal values), mean 0.191, SD 0.111, median 0.190 (README mean 0.043, SD 0.142, median 0.008); the 56,853 legit ALLOW scores are near-uniform on 0.00-0.38 (interior 0.01 bins hold 1,417-1,582 rows, chi^2 vs uniform p = 0.81)",
@@ -600,14 +592,13 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
       "observed": "fraud_probability is barely predictable from the logged inputs: held-out R^2 0.013 (linear) / 0.027 (LightGBM) on the 29 inputs, 0.026 with time_value; legit rows only -0.001 / -0.001; the label alone gives 0.033. Inconsistent with a deterministic score of these inputs unless the model used inputs or state that were not logged",
       "verdict": "INCONSISTENT",
       "evidence": {
         "linear_29": 0.012518415077657163,
-        "linear_30": 0.012740239614326132,
+        "linear_30": 0.012740239614320803,
         "lgbm_29": 0.026556027921260106,
         "lgbm_30": 0.02603283565732739,
         "linear_29_legit_only": -0.0011542484673214837,
@@ -634,7 +625,6 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
       "observed": "confidence ranges 0.60-0.99 (38 distinct values), mean 0.920, SD 0.041, median 0.92 (README mean 11.8, SD 19.4, median 4.3); the formula reproduces 0 of 56,962 rows (1 even on a 0-1 scale); corr(confidence, |p - 0.43|) = +0.006",
@@ -656,7 +646,7 @@
         },
         "formula_matches": 0,
         "formula_matches_0_1": 1,
-        "corr_with_distance": 0.005856927456172578
+        "corr_with_distance": 0.005856927456172574
       }
     },
     {
@@ -775,7 +765,6 @@
         "v7"
       ],
       "data": [
-        "v5",
         "v7"
       ],
       "observed": "56,962 valid IPv4 addresses, 56,962 distinct; 0 end in .0 and 0 contain a mask character, so none is anonymised as described; 7,495 cannot be Internet source addresses (multicast 3,627, reserved 3,629, loopback 239, 0/8 0); addresses are counted, never written out",
@@ -826,7 +815,7 @@
         "zenodo_hourly_volume_p": 0.1422192312682376,
         "zenodo_hourly_fraud_rate_p": 0.5475006501168329,
         "ulb_hourly_volume_p": 0.0,
-        "ulb_hourly_fraud_rate_p": 1.0660029339084452e-127,
+        "ulb_hourly_fraud_rate_p": 1.0660029339084448e-127,
         "zenodo_peak_to_trough": 1.086349760139555,
         "ulb_peak_to_trough": 8.01403349932096,
         "daily_dispersion_index": 1.1205493720960171,
@@ -1067,6 +1056,7 @@
         0.0,
         68.41
       ],
+      "recommendation_not_block_or_allow": 423,
       "recommendation_values": {
         "Transaction appears normal. No action needed.": 419,
         "BLOCK": 9,
@@ -1093,13 +1083,13 @@
         "id_hex8": 9,
         "distance_to_ulb_row": {
           "n": 9,
-          "min": 0.011735170590293142,
-          "p1": 0.011735170590293142,
-          "median": 0.011735170590293142,
-          "p99": 0.011735170590293142,
+          "min": 0.011735170590066088,
+          "p1": 0.011735170590066088,
+          "median": 0.011735170590066088,
+          "p99": 0.011735170590066088,
           "n_zero": 0
         },
-        "second_nearest_ulb_distance_min": 1.242296246200774,
+        "second_nearest_ulb_distance_min": 1.2422962462007734,
         "amounts": [
           149.99
         ],
@@ -1351,30 +1341,30 @@
           0.0696818539697908,
           -0.22901009210793827,
           0.11878357344053825,
-          -0.028714938802758532,
-          -0.016958185035284463,
+          -0.028714938802758546,
+          -0.01695818503528447,
           -0.29505605544838237,
-          0.010038232399478113,
-          -0.04931322333259111,
+          0.010038232399478103,
+          -0.04931322333259112,
           -0.18716175039801153,
           0.08891102166556855,
           -0.5248248059610346,
-          0.005680582777341383,
+          0.00568058277734138,
           -0.7490920484488199,
-          0.007243147184086052,
+          0.007243147184086047,
           -0.14370847904443407,
           -0.8978533093494757,
-          -0.05998907301507837,
-          0.013396376152915517,
-          -0.009022214341548087,
-          0.021492063474471333,
-          0.006288147664899713,
-          -0.006776154512371313,
-          -0.020761632274075133,
-          -0.01692316953420537,
-          -0.0085830996240901,
-          0.02360365979862061,
-          0.015454491696414996
+          -0.059989073015078394,
+          0.013396376152915508,
+          -0.009022214341548096,
+          0.02149206347447133,
+          0.006288147664899711,
+          -0.006776154512371316,
+          -0.02076163227407514,
+          -0.016923169534205373,
+          -0.008583099624090111,
+          0.023603659798620613,
+          0.015454491696414992
         ],
         "kurtosis": [
           0.7078533103755316,
@@ -1383,7 +1373,7 @@
           0.8566936113637018,
           0.41216866973006416,
           0.3720115779987765,
-          2.0538808901011,
+          2.053880890101098,
           0.3538564143055045,
           0.4870838045283903,
           1.394669548237621,
@@ -1391,7 +1381,7 @@
           3.9370194124483886,
           0.39111148029950904,
           6.107304722148742,
-          0.3824073574179421,
+          0.3824073574179412,
           1.1287926282749865,
           7.8205418412723855,
           0.518997893238692,
@@ -1511,17 +1501,17 @@
           1.1871405899625271,
           0.35650585548882013,
           -2.278400935410617,
-          0.06523345790658316,
+          0.06523345790658315,
           -1.9951758402683297,
           -0.30842298213592395,
           -1.1009662760510655,
           -3.8449144738706207,
           -0.2598802680943061,
           0.10919175998147099,
-          -2.0371552990813973,
+          -2.0371552990813977,
           3.5929911930778453,
           -0.21325762284328809,
-          -5.875140340106819,
+          -5.875140340106821,
           -0.5524993011673047,
           -0.4157925903156352,
           0.5766926172084218,
@@ -1532,7 +1522,7 @@
           32.486679486070614,
           95.77310596384662,
           26.619550806364,
-          2.6354549146787107,
+          2.63545491467871,
           206.9045599569202,
           42.64249396253934,
           405.60741700837553,
@@ -1580,9 +1570,9 @@
         "ulb_max_abs_skew": 11.19209119221281,
         "zenodo_max_kurtosis": 7.8205418412723855,
         "ulb_max_kurtosis": 933.3975020960185,
-        "zenodo_max_abs_corr": 0.10076197707520028,
+        "zenodo_max_abs_corr": 0.10076197707520025,
         "zenodo_legit_max_abs_corr": 0.015604668555940669,
-        "ulb_max_abs_corr": 2.2903396149918127e-14
+        "ulb_max_abs_corr": 2.2906506913213374e-14
       }
     },
     "class_shift": {
@@ -1967,15 +1957,15 @@
             "n_fits": 5,
             "ap_min": 0.20704083508128787,
             "ap_median": 0.21725843972486922,
-            "ap_mean": 0.2789116237738063,
+            "ap_mean": 0.27886717962893215,
             "ap_max": 0.38067968868987473
           },
           {
             "k": 5,
             "n_fits": 5,
             "ap_min": 0.26835286821037696,
-            "ap_median": 0.31917340723615806,
-            "ap_mean": 0.3810700872567998,
+            "ap_median": 0.3195270902557578,
+            "ap_mean": 0.3815910057844663,
             "ap_max": 0.5519951824656235
           },
           {
@@ -1989,9 +1979,9 @@
           {
             "k": 20,
             "n_fits": 5,
-            "ap_min": 0.5500541465580998,
+            "ap_min": 0.5500541463953182,
             "ap_median": 0.6043880144313597,
-            "ap_mean": 0.6027604402087519,
+            "ap_mean": 0.6027604401761956,
             "ap_max": 0.636875043434757
           },
           {
@@ -2026,7 +2016,7 @@
       "n_fit": 44221,
       "n_test": 12741,
       "linear_29": 0.012518415077657163,
-      "linear_30": 0.012740239614326132,
+      "linear_30": 0.012740239614320803,
       "lgbm_29": {
         "r2_test": 0.026556027921260106,
         "r2_val": 0.02281594803534237,
@@ -2411,7 +2401,7 @@
       "n_compared": 56962,
       "matches_0_100": 0,
       "matches_0_1": 1,
-      "corr_with_distance": 0.005856927456172578
+      "corr_with_distance": 0.005856927456172574
     },
     "response_time": {
       "n": 56961,
@@ -2724,7 +2714,7 @@
         "volume_chi2": 63919.21532476378,
         "volume_p": 0.0,
         "fraud_rate_chi2": 674.4434008593606,
-        "fraud_rate_p": 1.0660029339084452e-127,
+        "fraud_rate_p": 1.0660029339084448e-127,
         "fraud_rate_dof": 23,
         "peak_to_trough": 8.01403349932096
       }
@@ -2753,27 +2743,27 @@
         "seed": 42,
         "zenodo_to_ulb": {
           "n": 5000,
-          "min": 2.6359996960967833,
+          "min": 2.635999696096783,
           "p1": 3.2783871965728273,
-          "median": 4.807942041439342,
+          "median": 4.807942041439343,
           "p99": 6.883297882334301,
           "n_zero": 0
         },
         "zenodo_frauds_to_ulb": {
           "n": 98,
-          "min": 7.4775542808701125,
-          "p1": 7.514481690126953,
-          "median": 9.359663817477088,
-          "p99": 12.103869412645421,
+          "min": 7.477554280870108,
+          "p1": 7.514481690126956,
+          "median": 9.359663817477092,
+          "p99": 12.103869412645427,
           "n_zero": 0
         },
         "ulb_to_other_ulb_rows": {
           "n": 2000,
           "min": 0.0,
           "p1": 0.0,
-          "median": 0.6254424259329545,
-          "p99": 3.9647264430673452,
-          "n_zero": 98
+          "median": 0.6254424259329538,
+          "p99": 3.964726443067343,
+          "n_zero": 71
         },
         "standardized_zenodo_to_ulb": {
           "n": 5000,
@@ -2793,8 +2783,8 @@
       "seed": 42,
       "round_decimals": 2
     },
-    "compute_s": 17.89,
-    "generated_at": "2026-12-23T16:57:54Z",
+    "compute_s": 60.51,
+    "generated_at": "2026-12-23T23:37:40Z",
     "fraudrt": "0.1.0",
     "versions": {
       "python": "3.12.13",
@@ -2811,7 +2801,7 @@
       "zenodo_v5_README.txt": "8f2f624e4c63da0aba44b17c482f4a3e",
       "ulb_creditcard.csv": "e90efcb83d69faf99fcab8b0255024de"
     },
-    "runtime_s": 19.58
+    "runtime_s": 64.7
   },
   "figures": [
     "reports/figures/audit_moment_profile.png",

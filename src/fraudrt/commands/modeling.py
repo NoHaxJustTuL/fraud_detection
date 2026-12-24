@@ -79,15 +79,20 @@ def register(sub: argparse._SubParsersAction) -> None:
     a.set_defaults(func=cmd_ablate)
 
 
-def _rel(cfg: Config, p: Path | str) -> str:
-    p = Path(p)
-    return str(p.relative_to(cfg.root)) if p.is_relative_to(cfg.root) else str(p)
+def _write_report(cfg: Config, report: dict, out: Path) -> None:
+    """Write a report JSON with its artifact and figure paths stored relative to the project root."""
+    from fraudrt.modeling.artifact import dump_json
+
+    if "artifact" in report:
+        report["artifact"] = cfg.rel(report["artifact"])
+    if "figures" in report:
+        report["figures"] = [cfg.rel(f) for f in report["figures"]]
+    dump_json(report, out)
 
 
 def cmd_train(args: argparse.Namespace, cfg: Config) -> int:
     from fraudrt.data.loaders import load_processed, raw_md5s
     from fraudrt.modeling import lgbm
-    from fraudrt.modeling.artifact import dump_json
     from fraudrt.modeling.evaluate import plot_iterations
 
     ds = canonical_dataset(args.dataset)
@@ -115,11 +120,11 @@ def cmd_train(args: argparse.Namespace, cfg: Config) -> int:
                           f"{ds}: val curves of the chosen config (val is in-sample to selection)")
     res.report["figures"] = [str(fig)]
     out = Path(cfg.paths.metrics) / f"train_{ds}{suffix}.json"
-    dump_json(res.report, out)
+    _write_report(cfg, res.report, out)
 
     m, val = res.metadata, res.report["metrics_val"]
     pol = m["policy"]
-    print(f"model    {m['model_id']}  ({_rel(cfg, res.path)})")
+    print(f"model    {m['model_id']}  ({cfg.rel(res.path)})")
     print(f"choice   {m['grid_choice']}  k={m['best_iteration']} (cap {m['grid']['max_rounds']})")
     print(f"val      PR-AUC {val['lgbm']['pr_auc']:.4f}  ROC-AUC {val['lgbm']['roc_auc']:.4f}  "
           f"(LR C={res.baseline.C:g} {res.baseline.class_weight}: {val['baseline_lr']['pr_auc']:.4f})  "
@@ -130,7 +135,7 @@ def cmd_train(args: argparse.Namespace, cfg: Config) -> int:
     for note in m["notes"]:
         if note.startswith(("SEPARABILITY", "k hit", "QUICK", "no BLOCK")):
             print(f"NOTE     {note}")
-    print(f"wrote    {_rel(cfg, out)}, {_rel(cfg, fig)}")
+    print(f"wrote    {cfg.rel(out)}, {cfg.rel(fig)}")
     if args.quick:
         print(f"         (--quick: {ds}-latest unchanged; evaluate with --model {m['model_id']})")
     return 0
@@ -138,7 +143,7 @@ def cmd_train(args: argparse.Namespace, cfg: Config) -> int:
 
 def cmd_evaluate(args: argparse.Namespace, cfg: Config) -> int:
     from fraudrt.data.loaders import load_processed
-    from fraudrt.modeling.artifact import dump_json, load_artifact
+    from fraudrt.modeling.artifact import load_artifact
     from fraudrt.modeling.evaluate import evaluate_artifact
 
     ds = canonical_dataset(args.dataset)
@@ -154,7 +159,7 @@ def cmd_evaluate(args: argparse.Namespace, cfg: Config) -> int:
         figures_dir=None if quick else Path(cfg.paths.figures),
     )
     out = Path(cfg.paths.metrics) / f"eval_{ds}{'_quick' if quick else ''}.json"
-    dump_json(report, out)
+    _write_report(cfg, report, out)
 
     rk, pol = report["ranking"], report["policy"]["metrics"]
     ap, lr, d = rk["lgbm"]["pr_auc"], rk["baseline_lr"]["pr_auc"], rk["delta_pr_auc_lgbm_minus_lr"]
@@ -176,7 +181,7 @@ def cmd_evaluate(args: argparse.Namespace, cfg: Config) -> int:
         print(f"random CV PR-AUC {report['random_cv']['mean_pr_auc']:.4f} (optimism check, reported only)")
     off = [k for k, v in report["planning_check"].items() if v["ok"] is False]
     print(f"planning check: {'all within tolerance' if not off else 'OFF: ' + ', '.join(off)}")
-    print(f"wrote    {_rel(cfg, out)}" + "".join(f", {_rel(cfg, f)}" for f in report.get("figures", [])))
+    print(f"wrote    {cfg.rel(out)}" + "".join(f", {f}" for f in report.get("figures", [])))
     return 0
 
 
@@ -189,7 +194,7 @@ def _planning_line(checks: dict) -> str:
 
 def cmd_transfer(args: argparse.Namespace, cfg: Config) -> int:
     from fraudrt.data.loaders import load_processed
-    from fraudrt.modeling.artifact import dump_json, load_artifact
+    from fraudrt.modeling.artifact import load_artifact
     from fraudrt.modeling.transfer import run_transfer
 
     ulb = load_artifact(args.ulb_model, cfg.paths.models)
@@ -205,7 +210,7 @@ def cmd_transfer(args: argparse.Namespace, cfg: Config) -> int:
         figures_dir=None if args.no_figures else Path(cfg.paths.figures),
     )
     out = Path(cfg.paths.metrics) / "transfer.json"
-    dump_json(report, out)
+    _write_report(cfg, report, out)
 
     uz, zu = report["ulb_on_zenodo"], report["zenodo_on_ulb"]
     dc, dr = report["domain_classifier"], report["drift"]
@@ -232,7 +237,7 @@ def cmd_transfer(args: argparse.Namespace, cfg: Config) -> int:
     print(f"OOD false positives: ULB {ood['ulb']['ood']}/{ood['ulb']['rows']:,}, Zenodo "
           f"{ood['zenodo_v7']['ood']}/{ood['zenodo_v7']['rows']:,} (val+test)")
     print(f"planning check: {_planning_line(report['planning_check'])}")
-    print(f"wrote    {_rel(cfg, out)}" + "".join(f", {_rel(cfg, f)}" for f in report.get("figures", []))
+    print(f"wrote    {cfg.rel(out)}" + "".join(f", {f}" for f in report.get("figures", []))
           + f"  ({report['seconds']:.0f}s)")
     return 0
 
@@ -240,7 +245,7 @@ def cmd_transfer(args: argparse.Namespace, cfg: Config) -> int:
 def cmd_ablate(args: argparse.Namespace, cfg: Config) -> int:
     from fraudrt.data.loaders import load_processed
     from fraudrt.modeling.ablations import default_plan, run_ablations
-    from fraudrt.modeling.artifact import dump_json, load_artifact
+    from fraudrt.modeling.artifact import load_artifact
 
     ds = canonical_dataset(args.dataset)
     art = load_artifact(args.model or f"{ds}-latest", cfg.paths.models)
@@ -257,7 +262,7 @@ def cmd_ablate(args: argparse.Namespace, cfg: Config) -> int:
     report = run_ablations(art, load_processed(ds, cfg), suite=args.suite, plan=plan, num_threads=args.threads,
                            B=args.bootstrap, figures_dir=None if args.no_figures else Path(cfg.paths.figures))
     out = Path(cfg.paths.metrics) / f"ablate_{ds}.json"
-    dump_json(report, out)
+    _write_report(cfg, report, out)
 
     def f(x: float | None) -> str:
         return "   -  " if x is None else f"{x:.4f}"
@@ -268,6 +273,6 @@ def cmd_ablate(args: argparse.Namespace, cfg: Config) -> int:
             spread = f"  [n={it['n']}, LightGBM min {f(lg['min'])}]" if it["n"] > 1 and lg else ""
             print(f"{fam:<15} {it['name']:<42} LightGBM {f(lg and lg['mean'])}  LR {f(lr and lr['mean'])}{spread}")
     print(f"planning check: {_planning_line(report['planning_check'])}")
-    print(f"wrote    {_rel(cfg, out)}" + "".join(f", {_rel(cfg, p)}" for p in report.get("figures", []))
+    print(f"wrote    {cfg.rel(out)}" + "".join(f", {p}" for p in report.get("figures", []))
           + f"  ({report['seconds']:.0f}s)")
     return 0

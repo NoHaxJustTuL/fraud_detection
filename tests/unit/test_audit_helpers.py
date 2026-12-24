@@ -271,6 +271,14 @@ def test_synthetic_verdicts_follow_the_data(synthetic_report: dict) -> None:
     assert chk["not_ulb_rows"]["exact_match"]["zenodo_rows_matching_a_ulb_row"] == 0
 
 
+def test_claims_checked_on_v7_only_say_so(synthetic_report: dict) -> None:
+    by_id = {c["id"]: c for c in synthetic_report["claims"]}
+    assert {k for k, c in by_id.items() if "v5" in c["data"]} == {"C02", "C04", "C17", "C19"}
+    c10 = by_id["C10"]  # the 5 synthetic v5 extras break the BLOCK/ALLOW rule: the verdict must not cover them
+    assert c10["data"] == ["v7"] and c10["evidence"]["v5_extras_not_block_or_allow"] == 5
+    assert "5 of v5's 5 extra rows carry a recommendation that is neither BLOCK nor ALLOW" in c10["observed"]
+
+
 def test_report_is_json_clean_and_leaks_no_ip(synthetic_report: dict, tmp_path: Path) -> None:
     text = json.dumps(clean_json(synthetic_report), allow_nan=False)
     assert not IPV4_RE.search(text)

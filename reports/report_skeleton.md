@@ -82,7 +82,7 @@ Table 1 (from `reports/metrics/audit.json`; regenerate with `make docs`):
 | C07 | No records were copied or replayed from the ULB dataset; only the schema is compatible (Usage note 5 (Feature origin)) | v5+v7 | CONSISTENT | 0 of 56,962 rows equal a ULB row at 2-decimal rounding (positive control: 9 v5 copies of ULB row 0 match); nearest-ULB-row distance (sample 5,000) min 2.64, median 4.81 vs ULB-to-ULB median 0.63; yet the counts equal a 20% stratified ULB split (56,962 / 98). In v5, 9 April-May rows are rounded copies of ULB row 0 (see C02) |
 | C08 | Only BLOCK-flagged transactions were manually reviewed; ALLOWs were automatically labelled is_fraud = 0 (Column descriptions (is_fraud: VERIFICATION BIAS)) | v5+v7 | INCONSISTENT | 11 ALLOW rows carry is_fraud = 1, which cannot happen if ALLOWs were auto-labelled 0 (usage note 4 calls them 'confirmed false negatives'); 11 of 98 BLOCK rows are labelled 0; BLOCK count 98 vs fraud count 98 (FP = 11, FN = 11): the BLOCK count equals the fraud count exactly, with FP = FN = 11 |
 | C09 | 12 confirmed false negatives (is_fraud = 1 despite ALLOW), fraud_probability 0.30-0.42 (Usage note 4 (False negative risk)) | v5+v7 | INCONSISTENT | 11 false negatives (ALLOW, is_fraud = 1) with fraud_probability 0.13-0.41; 3 lie in 0.30-0.42 |
-| C10 | recommendation is BLOCK iff fraud_probability > 0.43 (else ALLOW); HIGH risk is always BLOCK (Column descriptions (recommendation); Decision threshold logic) | v5+v7 | CONSISTENT | 0 violations: BLOCK rows have fraud_probability 0.44-0.97 (98), ALLOW rows 0.00-0.41 (56,864); HIGH -> BLOCK 73/73; the cut gives BLOCK count = fraud count = 98 with FP = 11, FN = 11 |
+| C10 | recommendation is BLOCK iff fraud_probability > 0.43 (else ALLOW); HIGH risk is always BLOCK (Column descriptions (recommendation); Decision threshold logic) | v5+v7 | CONSISTENT | 0 violations: BLOCK rows have fraud_probability 0.44-0.97 (98), ALLOW rows 0.00-0.41 (56,864); HIGH -> BLOCK 73/73; the cut gives BLOCK count = fraud count = 98 with FP = 11, FN = 11. This verdict covers v7 (and v5's January rows) only: 423 of v5's 432 extra rows carry a recommendation that is neither BLOCK nor ALLOW, with fraud_probability up to 68.41 |
 | C11 | risk_level bands: LOW p < 0.30, MEDIUM 0.30-0.43, HIGH p > 0.43 (Column descriptions (risk_level); Decision threshold logic) | v5+v7 | INCONSISTENT | observed fraud_probability by level: LOW 0.00-0.41 (n = 56,864), MEDIUM 0.44-0.58 (n = 25), HIGH 0.60-0.97 (n = 73); 12,672 LOW rows have p >= 0.30 and all 12,672 rows with p in 0.30-0.43 are LOW |
 | C12 | MEDIUM risk is always ALLOW; no MEDIUM-risk transaction is BLOCKed (Column descriptions; Decision threshold logic) | v5+v7 | INCONSISTENT | 25 of 25 MEDIUM rows are BLOCK (none is ALLOW): MEDIUM is BLOCK, not ALLOW |
 | C13 | fraud_probability ranges 0.000-1.000 with mean 0.043, SD 0.142, median 0.008 (Column descriptions; Descriptive statistics) | v5+v7 | INCONSISTENT | range 0.00-0.97 (86 distinct 2-decimal values), mean 0.191, SD 0.111, median 0.190 (README mean 0.043, SD 0.142, median 0.008); the 56,853 legit ALLOW scores are near-uniform on 0.00-0.38 (interior 0.01 bins hold 1,417-1,582 rows, chi^2 vs uniform p = 0.81) |
@@ -212,7 +212,8 @@ Supporting checks to describe, with their figures:
 - Figures: `reports/figures/model_ulb_pr.png`, `model_ulb_reliability.png`, `nb03_policy_sweep.png`,
   `ablate_ulb_summary.png`.
 - Points to make:
-  - LightGBM vs LR: numerically better, not statistically established (the paired CI includes 0).
+  - LightGBM vs LR: numerically better on PR-AUC, not statistically established (the paired CI includes 0). On
+    ROC-AUC the two are level: report both.
   - Random CV is optimistic vs the time split.
   - Unsupervised models are far behind.
   - Calibration: expected vs observed fraud counts.
@@ -242,8 +243,8 @@ Supporting checks to describe, with their figures:
   - Every method reaches 1.000, even trained on one fraud. PR-AUC stays at 1.000 with the top 9 separating
     features dropped, and falls below 0.9 only from the top 11 (LightGBM) or 12 (LR): `ablate_zenodo_v7.json`
     → `summary.drop_top`, `first_k_below_0.9`. The iteration rule runs to the 1,500-round cap.
-  - The incumbent comparison is agreement with logged labels, because the labels came from reviewing the
-    incumbent's BLOCKs.
+  - The incumbent comparison is agreement with logged labels, not a model comparison: according to the dataset's
+    README, the labels came from reviewing the incumbent's BLOCKs (but see claim C08 in Table 1).
   - The test alert count is below the val-expected rate.
 
 ### 6.4 Realtime
@@ -268,11 +269,13 @@ Supporting checks to describe, with their figures:
 
 - No entity features (no customer, card or merchant ids).
 - The Zenodo data looks synthetic. Use the factual wording, and point to Table 1.
-- Label bias: Zenodo labels come from reviewing the incumbent's BLOCKs, and ALLOW labels are largely
-  unverified.
+- Label bias: according to the dataset's README, Zenodo labels come from reviewing the incumbent's BLOCKs, so
+  ALLOW labels are largely unverified. Attribute this to the README: 11 ALLOW rows carry label 1 (claim C08).
 - 77 ULB test frauds in one 8-hour evening window, so the CIs are wide.
 - The ULB test window was seen during planning.
 - Feedback is simulated (oracle).
+- The grouped cross-validation check in the plan's cut-list (item 7) was cut: only the time split and a random
+  5-fold optimism check exist.
 - A single process, on one machine, over loopback.
 
 ## 8. Ethics
@@ -313,18 +316,32 @@ Prompts. Answer them in your own words:
   Fraud Detection Dataset from a Live Cloud-Based Deep Learning System*, doi:10.5281/zenodo.20359708.
   Concept DOI 10.5281/zenodo.20030064; CC BY 4.0. The surname is spelled differently in the two versions.
 - **Literature:**
-  - Dal Pozzolo et al. 2015, IEEE SSCI, doi:10.1109/SSCI.2015.33.
-  - Dal Pozzolo et al. 2014, ESWA 41(10).
-  - Saito & Rehmsmeier 2015, PLOS ONE.
-  - Lundberg et al. 2020, Nature Machine Intelligence.
-  - Ke et al. 2017, LightGBM, NeurIPS 30 (to be verified).
-  - Platt 1999.
-  - Horvitz & Thompson 1952, JASA.
-  - Fraud Detection Handbook (Le Borgne et al.).
+  - Dal Pozzolo, A., Caelen, O., Johnson, R. A., & Bontempi, G. (2015). Calibrating Probability with Undersampling
+    for Unbalanced Classification. *2015 IEEE Symposium Series on Computational Intelligence*, 159-166.
+    doi:10.1109/SSCI.2015.33.
+  - Dal Pozzolo, A., Caelen, O., Le Borgne, Y.-A., Waterschoot, S., & Bontempi, G. (2014). Learned lessons in credit
+    card fraud detection from a practitioner perspective. *Expert Systems with Applications*, 41(10), 4915-4928.
+    doi:10.1016/j.eswa.2014.02.026.
+  - Saito, T., & Rehmsmeier, M. (2015). The Precision-Recall Plot Is More Informative than the ROC Plot When
+    Evaluating Binary Classifiers on Imbalanced Datasets. *PLOS ONE*, 10(3), e0118432.
+    doi:10.1371/journal.pone.0118432.
+  - Lundberg, S. M., Erion, G., Chen, H., et al. (2020). From local explanations to global understanding with
+    explainable AI for trees. *Nature Machine Intelligence*, 2(1), 56-67. doi:10.1038/s42256-019-0138-9.
+  - Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., & Liu, T.-Y. (2017). LightGBM: A Highly
+    Efficient Gradient Boosting Decision Tree. *Advances in Neural Information Processing Systems*, 30.
+  - Platt, J. (1999). Probabilistic Outputs for Support Vector Machines and Comparisons to Regularized Likelihood
+    Methods. In *Advances in Large Margin Classifiers*, MIT Press, 61-74. The publisher's record gives the year 2000
+    and the chapter title "Probabilities for SV Machines": doi:10.7551/mitpress/1113.003.0008.
+  - Horvitz, D. G., & Thompson, D. J. (1952). A Generalization of Sampling Without Replacement from a Finite
+    Universe. *Journal of the American Statistical Association*, 47(260), 663-685.
+    doi:10.1080/01621459.1952.10483446.
+  - Le Borgne, Y.-A., Siblini, W., Lebichot, B., & Bontempi, G. (2022). *Reproducible Machine Learning for Credit
+    Card Fraud Detection - Practical Handbook*. Université Libre de Bruxelles.
+    https://github.com/Fraud-Detection-Handbook/fraud-detection-handbook
 - **ULB licence:** ODbL / DbCL (Kaggle).
 
-Complete every reference to your course's citation style before submitting. Check each one against the
-original.
+The literature details were checked against Crossref, the NeurIPS proceedings and the handbook's own citation
+record. Convert them to your course's citation style, and read each source before you cite it.
 
 ## AI-assistance statement
 

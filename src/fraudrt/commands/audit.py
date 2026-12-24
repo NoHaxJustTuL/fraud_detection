@@ -35,6 +35,7 @@ def register(sub: argparse._SubParsersAction) -> None:
 
 def cmd_audit(args: argparse.Namespace, cfg: Config) -> int:
     from fraudrt.data.audit import run_audit
+    from fraudrt.data.sources import VerificationError
 
     try:
         report = run_audit(
@@ -45,7 +46,7 @@ def cmd_audit(args: argparse.Namespace, cfg: Config) -> int:
             nn_sample=args.nn_sample,
             seed=args.seed,
         )
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, VerificationError) as exc:
         print(f"audit: {exc}")
         return 1
     if args.json:
@@ -63,7 +64,7 @@ def cmd_audit(args: argparse.Namespace, cfg: Config) -> int:
         + f"  (INCONSISTENT: {', '.join(report['summary']['inconsistent']) or '-'})"
     )
     out = Path(args.out) if args.out else Path(cfg.paths.metrics) / "audit.json"
-    print(f"wrote {out.resolve().relative_to(cfg.root) if out.resolve().is_relative_to(cfg.root) else out}")
+    print(f"wrote {cfg.rel(out)}")
     for f in report.get("figures", []):
         print(f"wrote {f}")
     print(f"runtime {report['meta']['runtime_s']:.1f} s")

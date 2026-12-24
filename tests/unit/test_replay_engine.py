@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fraudrt.replay.engine import FINISHED, RUNNING, STOPPED, ReplayEngine, replay_label
+from fraudrt.replay.engine import FINISHED, RUNNING, STOPPED, ReplayEngine, replay_label, run_mismatch
 from fraudrt.replay.oracle import RESOLVED, Oracle
 from fraudrt.replay.sinks import BATCH, SINGLE, SendResult, SinkError
 from fraudrt.replay.sources import select_frame
@@ -146,6 +146,57 @@ async def test_sink_failure_stops_and_reports_where():
 
 
 @pytest.mark.anyio
+async def test_slow_sink_reports_its_lag_and_drops_nothing():
+    df = frame(n=20, dt=1.0)
+
+    class SlowSink(FakeSink):
+        async def send(self, payloads):
+            await asyncio.sleep(0.03)
+            return await super().send(payloads)
+
+    sink, seen = SlowSink(SINGLE, labels_of(df)), []
+    eng = ReplayEngine(select_frame(df, dataset="synthetic", split="test"), sink, speed=100.0,  # due every 10 ms
+                       on_status=lambda st, reason: seen.append((st["state"], st["lag_s"])), progress_interval_s=0.0)
+    st = await eng.run()
+    assert st["state"] == FINISHED and st["sent"] == len(sink.sends) == 20
+    assert st["max_lag_s"] >= 0.3 and eng.lags[0] < eng.lags[10] < eng.lags[-1]  # ~20 ms further behind per send
+    assert max(lag for state, lag in seen if state == RUNNING) >= 0.3 and st["lag_s"] == 0.0
+
+
+class ReplySink(FakeSink):
+    """Answers every row with a REVIEW alert; ``reply(k)`` -> (extra body keys, attempts) of the k-th row."""
+
+    def __init__(self, reply) -> None:
+        super().__init__(SINGLE, {})
+        self.reply = reply
+
+    async def send(self, payloads):
+        k = len(self.sends)
+        self.sends.append((0.0, [p["transaction_id"] for p in payloads]))
+        extra, attempts = self.reply(k)
+        body = {"decision": "REVIEW", "alert": {"alert_id": f"A{k}", "kind": "MODEL"}, "cached": False, **extra}
+        return [SendResult(200, body=body, attempts=attempts)]
+
+
+@pytest.mark.anyio
+async def test_stops_when_another_run_was_opened():
+    sink = ReplySink(lambda k: ({"run_id": "R1" if k < 5 else "R2"}, 1))
+    st = await ReplayEngine(select_frame(frame(n=20), dataset="synthetic", split="test"), sink, speed=math.inf, run_id="R1").run()
+    assert st["state"] == STOPPED and st["sent"] == 5 and len(sink.sends) == 6 and st["alerts"] == 5
+    assert "R1" in st["error"] and "R2" in st["error"]
+
+
+@pytest.mark.anyio
+async def test_alert_whose_first_response_was_lost_is_counted_once():
+    # row 0: normal; 1: cached answer to a retry; 2: cached resend; 3: row 1's alert again
+    replies = [({}, 1), ({"cached": True}, 2), ({"cached": True}, 1),
+               ({"cached": True, "alert": {"alert_id": "A1", "kind": "MODEL"}}, 2)]
+    st = await ReplayEngine(select_frame(frame(n=4), dataset="synthetic", split="test"), ReplySink(replies.__getitem__),
+                            speed=math.inf).run()
+    assert st["state"] == FINISHED and st["alerts"] == 2 and st["alerts_by_kind"] == {"MODEL": 2} and st["cached"] == 3
+
+
+@pytest.mark.anyio
 async def test_oracle_ticks_on_sent_event_time():
     df = frame(n=600, dt=10.0)  # 100 minutes of event time
     src = select_frame(df, dataset="synthetic", split="test")
@@ -165,6 +216,16 @@ async def test_oracle_ticks_on_sent_event_time():
     assert st["oracle_resolved"] == len(due) and st["oracle_pending"] == len(alert_rows) - len(due)
     for i in due:
         assert resolved_at[eng.alert_id[i]] - src.event_time[i] == pytest.approx(1800.0, abs=10.0)
+
+
+def test_run_mismatch():
+    src = select_frame(frame(n=10), dataset="synthetic", split="test")
+    t0, t1 = float(src.event_time[0]), float(src.event_time[-1])
+    run = {"run_id": "R1", "dataset": "synthetic", "window_start": None, "window_end": None}
+    assert run_mismatch(run, src) is None
+    assert run_mismatch({**run, "window_start": t0, "window_end": t1 + 1}, src) is None
+    assert "ulb" in run_mismatch({**run, "dataset": "ulb"}, src) and "no dataset" in run_mismatch({**run, "dataset": None}, src)
+    assert "window" in run_mismatch({**run, "window_start": t0 + 1}, src) and "window" in run_mismatch({**run, "window_end": t1}, src)
 
 
 def test_replay_label():

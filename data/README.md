@@ -34,7 +34,8 @@ If the ULB CSV cannot be downloaded, `download` falls back to the OpenML ARFF co
 `https://www.openml.org/data/download/1673544/phpKo8OWT` (150,829,308 bytes), saved as
 `data/raw/ulb_creditcard.arff`. Its bytes differ from the CSV, so it has no md5. Only the size is checked at
 download. The loader parses it from `@data` with `quotechar="'"` and then checks the content: 284,807 rows,
-492 frauds, and the CSV's column order (`Time, V1..V28, Amount, Class`).
+492 frauds, and the CSV's column order (`Time, V1..V28, Amount, Class`). The CSV is read only if its md5 verifies, so a damaged
+CSV is never used, with or without the fallback.
 
 ## Canonical frame
 
@@ -105,7 +106,8 @@ Copy these as written. **The first author's surname is spelled differently in th
   Fraud Detection Dataset from a Live Cloud-Based Deep Learning System*, doi:10.5281/zenodo.20359708.
   Concept DOI 10.5281/zenodo.20030064; CC BY 4.0.
 - **ULB:** cite the papers that the dataset's Kaggle page asks for, among them Dal Pozzolo et al. 2015
-  (IEEE SSCI, doi:10.1109/SSCI.2015.33) and Dal Pozzolo et al. 2014 (ESWA 41(10)). Licence ODbL / DbCL
+  (IEEE SSCI, doi:10.1109/SSCI.2015.33) and Dal Pozzolo et al. 2014 (ESWA 41(10),
+  doi:10.1016/j.eswa.2014.02.026). Licence ODbL / DbCL
   (Kaggle).
 
 The full literature list is in `reports/report_skeleton.md`.

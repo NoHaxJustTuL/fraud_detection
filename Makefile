@@ -11,7 +11,13 @@ SHELL := /bin/bash
 
 ENV_NAME ?= fraud
 KERNEL_DISPLAY_NAME ?= Python (fraud)
-LOCK_FILE ?= conda-osx-arm64.lock
+# One explicit lock per conda platform: conda-osx-arm64.lock, conda-linux-64.lock, ...
+PLATFORM_Darwin-arm64 := osx-arm64
+PLATFORM_Darwin-x86_64 := osx-64
+PLATFORM_Linux-x86_64 := linux-64
+PLATFORM_Linux-aarch64 := linux-aarch64
+CONDA_PLATFORM ?= $(or $(PLATFORM_$(shell uname -s)-$(shell uname -m)),unknown)
+LOCK_FILE ?= conda-$(CONDA_PLATFORM).lock
 
 # ---------------------------------------------------------------------------------------------- python
 # PYTHON defaults to the `fraud` env's interpreter: the active env if it is `fraud`, else <conda root>/envs/fraud,
@@ -32,9 +38,20 @@ else
   PYTHON ?= $(ENV_PYTHON)
 endif
 
-# `make env`: mamba if available (faster solves), else conda; the lock file is always written by conda.
-CONDA_BIN ?= $(firstword $(shell command -v conda 2>/dev/null) $(CONDA_EXE))
-CONDA_SOLVER ?= $(firstword $(shell command -v mamba 2>/dev/null) $(CONDA_BIN))
+# `make env`: mamba if available (faster solves), else conda, else micromamba. With another path:
+# `make env CONDA_BIN=/path/to/micromamba`. CONDA_BIN runs commands in the env and writes the lock file.
+CONDA_BIN ?= $(firstword $(shell command -v conda 2>/dev/null) $(CONDA_EXE) \
+                         $(shell command -v micromamba 2>/dev/null) $(MAMBA_EXE))
+ifneq ($(findstring micromamba,$(notdir $(CONDA_BIN))),)
+  CONDA_SOLVER ?= $(CONDA_BIN)
+  CONDA_RUN = "$(CONDA_BIN)" run -n $(ENV_NAME)
+  CONDA_LOCK = "$(CONDA_BIN)" env export -n $(ENV_NAME) --explicit --md5
+else
+  CONDA_SOLVER ?= $(firstword $(shell command -v mamba 2>/dev/null) $(CONDA_BIN))
+  CONDA_RUN = "$(CONDA_BIN)" run --no-capture-output -n $(ENV_NAME)
+  CONDA_LOCK = "$(CONDA_BIN)" list -n $(ENV_NAME) --explicit --md5
+endif
+CONDA_CREATE = "$(CONDA_SOLVER)" $(if $(findstring micromamba,$(notdir $(CONDA_SOLVER))),create -y,env create)
 
 export PYTHONPATH := $(CURDIR)/src
 export FRAUDRT_ROOT := $(CURDIR)
@@ -57,14 +74,15 @@ HOST ?= 127.0.0.1
 PORT ?= 8000
 MODEL ?= zenodo_v7-latest
 
-.PHONY: help python-info env data audit train evaluate transfer ablate record-run report-run serve demo \
+.PHONY: help python-info env lock data audit train evaluate transfer ablate record-run report-run serve demo \
         notebooks docs test test-data e2e all clean-check
 
 help:
 	@echo "fraudrt make targets (PYTHON=$(PYTHON))"
 	@echo
 	@echo "  env          create the conda env '$(ENV_NAME)' (environment.yml), pip install -e . --no-deps,"
-	@echo "               register the Jupyter kernel '$(KERNEL_DISPLAY_NAME)', refresh $(LOCK_FILE)"
+	@echo "               register the Jupyter kernel '$(KERNEL_DISPLAY_NAME)' (an existing env is kept)"
+	@echo "  lock         rewrite $(LOCK_FILE) from the installed env '$(ENV_NAME)'"
 	@echo "  data         fraudrt data download (md5-verified; skips verified files) + prepare + info"
 	@echo "  audit        fraudrt audit -> reports/metrics/audit.json, reports/figures/audit_*.png"
 	@echo "  train        fraudrt train for $(DATASETS) (repoints models/<ds>-latest)"
@@ -90,17 +108,24 @@ python-info:
 
 # ------------------------------------------------------------------------------------------ environment
 env:
-	@test -n "$(CONDA_SOLVER)" || { echo "error: neither mamba nor conda found on PATH"; exit 1; }
+	@test -n "$(CONDA_SOLVER)" -a -n "$(CONDA_BIN)" || \
+	  { echo "error: no conda, mamba or micromamba found (set CONDA_BIN=/path/to/it)"; exit 1; }
 	@if "$(CONDA_SOLVER)" env list | awk '{print $$1}' | grep -qx "$(ENV_NAME)"; then \
 	  echo "conda env '$(ENV_NAME)' exists; not recreating it (to start over: $(CONDA_SOLVER) env remove -n $(ENV_NAME))"; \
 	else \
-	  echo "+ $(CONDA_SOLVER) env create -f environment.yml"; "$(CONDA_SOLVER)" env create -f environment.yml; \
+	  echo '+ $(CONDA_CREATE) -n $(ENV_NAME) -f environment.yml'; $(CONDA_CREATE) -n $(ENV_NAME) -f environment.yml; \
 	fi
-	"$(CONDA_BIN)" run --no-capture-output -n $(ENV_NAME) python -m pip install -e . --no-deps --no-build-isolation
-	"$(CONDA_BIN)" run --no-capture-output -n $(ENV_NAME) python -m ipykernel install --user --name $(ENV_NAME) \
+	$(CONDA_RUN) python -m pip install -e . --no-deps --no-build-isolation
+	$(CONDA_RUN) python -m ipykernel install --user --name $(ENV_NAME) \
 	  --display-name "$(KERNEL_DISPLAY_NAME)"
-	"$(CONDA_BIN)" list -n $(ENV_NAME) --explicit --md5 > $(LOCK_FILE).tmp && mv $(LOCK_FILE).tmp $(LOCK_FILE)
-	@echo "env ready; $(LOCK_FILE) refreshed ($$(grep -c '^https' $(LOCK_FILE)) packages)"
+	@echo "env ready (the lock file is only written by 'make lock')"
+
+# The lock is a committed record of the env the results came from, so only this target rewrites it.
+lock:
+	@test -n "$(CONDA_BIN)" || { echo "error: no conda, mamba or micromamba found (set CONDA_BIN=/path/to/it)"; exit 1; }
+	@test "$(CONDA_PLATFORM)" != unknown || { echo "error: unknown platform: set LOCK_FILE=conda-<platform>.lock"; exit 1; }
+	$(CONDA_LOCK) > $(LOCK_FILE).tmp && grep -q '^https' $(LOCK_FILE).tmp && mv $(LOCK_FILE).tmp $(LOCK_FILE)
+	@echo "$(LOCK_FILE) written ($$(grep -c '^https' $(LOCK_FILE)) packages)"
 
 # ----------------------------------------------------------------------------------------------- data
 data:

@@ -1,8 +1,8 @@
 {
   "dataset": "zenodo_v7",
-  "model_id": "zenodo_v7-lgbm-20261223T164937Z",
-  "artifact": "/Users/tul/Documents/university/third-year/fraud_detection/models/zenodo_v7-lgbm-20261223T164937Z",
-  "evaluated_at": 1798044691.148253,
+  "model_id": "zenodo_v7-lgbm-20261223T232917Z",
+  "artifact": "models/zenodo_v7-lgbm-20261223T232917Z",
+  "evaluated_at": 1798068837.952367,
   "protocol": "test scored once with the frozen artifact (model.txt, metadata.json, baseline_lr.json); nothing flows back",
   "selftest_bit_exact": true,
   "split": "test",
@@ -95,8 +95,8 @@
   "calibration": {
     "platt": {
       "method": "platt",
-      "a": 0.9976714458302611,
-      "b": -0.06820327099895018
+      "a": 0.997671445830261,
+      "b": -0.06820327099895039
     },
     "brier": 8.961482750584275e-10,
     "log_loss": 1.4098446294094384e-06,
@@ -111,8 +111,8 @@
       {
         "bin": "[0, 0.0001)",
         "n": 12722,
-        "mean_p": 6.232875304269968e-07,
-        "expected": 0.007929463962092254,
+        "mean_p": 6.232875304269978e-07,
+        "expected": 0.007929463962092266,
         "observed": 0,
         "expected_ci95": [
           0.0,
@@ -197,7 +197,7 @@
   "policy": {
     "thresholds": {
       "t_block": 0.9919226080368868,
-      "t_review": 3.892222976821582e-05
+      "t_review": 3.892222976821589e-05
     },
     "fitted_on": "val calibrated scores with val OOD escalation; applied unchanged",
     "metrics": {
@@ -531,7 +531,7 @@
       "observed_alerts": 22,
       "ratio": 0.5828097439265694,
       "p_upper": 0.9978133498450841,
-      "p_lower": 0.003953183035295849
+      "p_lower": 0.0039531830352958494
     }
   },
   "bootstrap": {
@@ -563,7 +563,7 @@
       "v18": 0.0009382435589695803,
       "v23": 0.0003376367266774377,
       "v21": 0.00026837848447840493,
-      "v5": 0.0002533388413529791,
+      "v5": 0.000253338841352979,
       "v6": 0.00021577676085452946,
       "v15": 0.0001281557883291735,
       "v27": 0.00011372551040779009,
@@ -593,7 +593,7 @@
   },
   "random_cv": null,
   "incumbent": {
-    "framing": "agreement with logged labels, not a model comparison: the labels came from reviewing the incumbent's BLOCKs, so they are biased towards the incumbent",
+    "framing": "agreement with logged labels, not a model comparison: the dataset README says the labels came from reviewing the incumbent's BLOCKs (audit claim C08 finds 11 exceptions), so they are biased towards the incumbent",
     "block_tp": 18,
     "block_fp": 3,
     "block_fn": 1,
@@ -625,7 +625,7 @@
     "Cost model is illustrative: $5 per alert reviewed, $10 per false block; REVIEW is assumed to hold the payment until an analyst decides (the BLOCK-only variant drops that assumption).",
     "Val metrics are in-sample to selection (val chose the config, k, Platt and thresholds).",
     "Zenodo is (near-)perfectly separable (single features reach AUC 1.000): its metrics are not evidence of model quality and cannot tell models apart.",
-    "Zenodo labels are biased: only the incumbent's BLOCKs were reviewed, so labels on ALLOW rows are largely unverified; REVIEW alerts on rows labelled legit may be unlabelled frauds or false alarms.",
+    "Zenodo labels are biased: the dataset README says only the incumbent's BLOCKs were reviewed (11 ALLOW rows labelled fraud contradict it: audit claim C08), so labels on ALLOW rows are largely unverified; REVIEW alerts on rows labelled legit may be unlabelled frauds or false alarms.",
     "The data shows properties inconsistent with production PCA features (see the audit); we do not claim to know how it was produced."
   ],
   "planning_check": {
@@ -701,8 +701,8 @@
     }
   },
   "figures": [
-    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/model_zenodo_v7_pr.png",
-    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/model_zenodo_v7_reliability.png"
+    "reports/figures/model_zenodo_v7_pr.png",
+    "reports/figures/model_zenodo_v7_reliability.png"
   ],
-  "seconds": 2.9459640419809148
+  "seconds": 4.205099959000108
 }

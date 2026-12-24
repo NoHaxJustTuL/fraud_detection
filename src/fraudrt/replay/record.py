@@ -90,11 +90,13 @@ def record_run(
     out = Path(out_path) if out_path is not None else run_json_path(cfg, ds)
     fresh_db(db)
     model_ref = f"{ds}-latest"
+    source = load_source(processed_loader(cfg), dataset=ds, split=split, day=day, start=start, limit=limit)
     run_cfg = cfg.replace(
         paths=dataclasses.replace(cfg.paths, db=db),
         server=dataclasses.replace(cfg.server, model=model_ref, port=0),
+        # the monitor's percentiles must cover every request of the run, not its last 10,000
+        monitor=dataclasses.replace(cfg.monitor, latency_samples=max(cfg.monitor.latency_samples, len(source))),
     )
-    source = load_source(processed_loader(cfg), dataset=ds, split=split, day=day, start=start, limit=limit)
     printer(f"record-run: {len(source):,} {ds} transactions ({source.n_frauds} labelled frauds), "
             f"model {model_ref}, DB {db}")
 
@@ -134,7 +136,7 @@ async def _drive(
     ds = source.dataset
     async with httpx.AsyncClient(base_url=handle.url, timeout=30.0, headers={"User-Agent": "fraudrt-record-run"}) as client:
         label = replay_label(ds, source.split, source.day, source.start, source.limit, speed) + " single"
-        run = await open_remote_run(client, dataset=ds, split=source.split, speed=speed, label=label)
+        run = await open_remote_run(client, dataset=ds, split=source.split, speed=speed, label=label, day=source.day)
         run_id = run["run_id"]
         printer(f"run {run_id}: single-request pass ({'max' if math.isinf(speed) else f'{speed:g}x'})")
         t_wall = time.perf_counter()
@@ -154,7 +156,8 @@ async def _drive(
         batch: dict | None = None
         if batch_pass:
             blabel = replay_label(ds, source.split, source.day, source.start, source.limit, math.inf) + " batch"
-            brun = await open_remote_run(client, dataset=ds, split=source.split, speed=math.inf, label=blabel)
+            brun = await open_remote_run(client, dataset=ds, split=source.split, speed=math.inf, label=blabel,
+                                         day=source.day)
             printer(f"run {brun['run_id']}: batch pass (<= {rcfg.batch_max} per request, max speed)")
             bt = time.perf_counter()
             bengine, _ = await http_replay(client, source, mode=BATCH, speed=math.inf, batch_max=rcfg.batch_max,
@@ -192,7 +195,7 @@ async def _drive(
         "kind": "record-run",
         "created_at": time.time(),
         "run_id": run_id,
-        "db": str(db),
+        "db": cfg.rel(db),
         "dataset": ds,
         "model_id": stats["model"]["model_id"] if stats.get("model") else None,
         "selection": source.describe(),
@@ -221,8 +224,8 @@ async def _drive(
         "alerts_per_1000": (1000.0 * (alerts_db.get("MODEL", 0) + alerts_db.get("OOD", 0)) / rows_logged) if rows_logged else None,
         "expected_alerts_per_1000": (stats.get("model") or {}).get("expected_alerts_per_1000"),
         "latency": {
-            "note": "single requests; service_time_ms and client times over every request of the run; "
-                    "server_http_ms percentiles are the monitor's over its last 10,000 requests (n counts all)",
+            "note": "single requests, every request of the run: service_time_ms from the responses, client times from the "
+                    "replay client, server_http_ms from the server's monitor",
             "service_time_ms": single["service_time_ms"],
             "server_http_ms": monitor["latency"].get("http"),
             "client_loopback_ms": single["client_ms"],

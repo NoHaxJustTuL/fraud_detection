@@ -1,6 +1,6 @@
 {
   "kind": "audit-sampling",
-  "generated_at": 1798050196.884228,
+  "generated_at": 1798074219.0681727,
   "command": "fraudrt report-run --audit-analysis",
   "method": {
     "traffic": "the frozen <ds>-latest artifact scores the window offline exactly as the service decides (predict raw_score num_threads=1 -> Platt -> policy with OOD escalation); only ALLOW rows can be audited; true missed = known frauds decided ALLOW (known labels only)",
@@ -22,25 +22,25 @@
   "datasets": {
     "ulb": {
       "dataset": "ulb",
-      "model_id": "ulb-lgbm-20261223T164915Z",
+      "model_id": "ulb-lgbm-20261223T233354Z",
       "split": "test",
       "sampler": {
         "base_rate": 0.0001,
         "near_miss_rate": 0.05,
-        "near_miss_threshold": 0.006039109152872119
+        "near_miss_threshold": 0.006039109152872111
       },
       "workload": {
         "val": {
           "split": "val",
-          "model_id": "ulb-lgbm-20261223T164915Z",
+          "model_id": "ulb-lgbm-20261223T233354Z",
           "n_window": 57243,
           "n_allow": 57145,
           "n_base": 57010,
           "n_near_miss": 135,
           "base_rate": 0.0001,
           "near_miss_rate": 0.05,
-          "near_miss_threshold": 0.006039109152872119,
-          "t_review": 0.024156436611488474,
+          "near_miss_threshold": 0.006039109152872111,
+          "t_review": 0.024156436611488443,
           "expected_audits": 12.451000000000004,
           "expected_audits_sd": 3.4803634723976753,
           "true_missed": 12,
@@ -63,15 +63,15 @@
         },
         "test": {
           "split": "test",
-          "model_id": "ulb-lgbm-20261223T164915Z",
+          "model_id": "ulb-lgbm-20261223T233354Z",
           "n_window": 59942,
           "n_allow": 59826,
           "n_base": 59703,
           "n_near_miss": 123,
           "base_rate": 0.0001,
           "near_miss_rate": 0.05,
-          "near_miss_threshold": 0.006039109152872119,
-          "t_review": 0.024156436611488474,
+          "near_miss_threshold": 0.006039109152872111,
+          "t_review": 0.024156436611488443,
           "expected_audits": 12.120300000000006,
           "expected_audits_sd": 3.43688855943861,
           "true_missed": 15,
@@ -209,7 +209,7 @@
           "ci95_width": 304.77282405815635,
           "ci95_width_rel": 20.318188270543757,
           "audits_per_1000": 2.0946248039771787,
-          "cp_upper_if_none_found": 1878.8299776583012,
+          "cp_upper_if_none_found": 1878.829977658301,
           "missed_frauds_for_p50_at_base_rate": 347,
           "missed_frauds_for_p95_at_base_rate": 1497
         },
@@ -437,7 +437,7 @@
       "simulation": {
         "dataset": "ulb",
         "split": "test",
-        "model_id": "ulb-lgbm-20261223T164915Z",
+        "model_id": "ulb-lgbm-20261223T233354Z",
         "n_runs": 10000,
         "run_ids": "audit-sim-00000 .. audit-sim-09999",
         "selection": "sha256(f'{run_id}:{transaction_id}')[:16 hex] / 2**64 < pi: the service's rule, bit-identical",
@@ -774,14 +774,47 @@
             "median_share_of_allow_rows": 0.459552348026313,
             "median_over_true_missed": 1832.8785848681468
           },
-          "seconds": 20.562461166991852
+          "seconds": 30.081162533999304
         }
       },
-      "run_db": "/Users/tul/Documents/university/third-year/fraud_detection/var/run_ulb.sqlite",
+      "run_db": "var/run_ulb.sqlite",
       "recorded_runs": [
         {
-          "run_id": "replay-20261223T173612-5978d5",
+          "run_id": "replay-20261224T010104-4516cb",
           "label": "replay ulb test @max single",
+          "split": "test",
+          "scored": 59942,
+          "allow_rows_db": 59826,
+          "allow_rows_match_offline": true,
+          "audited_db": 14,
+          "audited_recomputed": 14,
+          "same_selection": true,
+          "true_missed": 15,
+          "found": 0,
+          "ht_from_labels": {
+            "estimate": 0.0,
+            "se": 0.0,
+            "ci95_normal": [
+              0.0,
+              0.0
+            ],
+            "cp_upper_95": 24505.710580383053
+          },
+          "audits_resolved": "14/14",
+          "ht_from_db_feedback": {
+            "estimate": 0.0,
+            "se": 0.0,
+            "ci95_normal": [
+              0.0,
+              0.0
+            ],
+            "cp_upper_95": 24505.710580383053
+          },
+          "share_of_simulated_runs_with_this_estimate": 0.8566
+        },
+        {
+          "run_id": "replay-20261224T010235-49aad0",
+          "label": "replay ulb test @max batch",
           "split": "test",
           "scored": 59942,
           "allow_rows_db": 59826,
@@ -790,76 +823,43 @@
           "audited_recomputed": 10,
           "same_selection": true,
           "true_missed": 15,
-          "found": 0,
+          "found": 2,
           "ht_from_labels": {
-            "estimate": 0.0,
-            "se": 0.0,
+            "estimate": 40.0,
+            "se": 27.56809750418044,
             "ci95_normal": [
               0.0,
-              0.0
+              94.03247823048221
             ],
-            "cp_upper_95": 24542.362345344358
+            "cp_upper_95": 42333.01513130802
           },
-          "audits_resolved": "10/10",
-          "ht_from_db_feedback": {
-            "estimate": 0.0,
-            "se": 0.0,
-            "ci95_normal": [
-              0.0,
-              0.0
-            ],
-            "cp_upper_95": 24542.362345344358
-          },
-          "share_of_simulated_runs_with_this_estimate": 0.8566
-        },
-        {
-          "run_id": "replay-20261223T173658-5a3142",
-          "label": "replay ulb test @max batch",
-          "split": "test",
-          "scored": 59942,
-          "allow_rows_db": 59826,
-          "allow_rows_match_offline": true,
-          "audited_db": 13,
-          "audited_recomputed": 13,
-          "same_selection": true,
-          "true_missed": 15,
-          "found": 0,
-          "ht_from_labels": {
-            "estimate": 0.0,
-            "se": 0.0,
-            "ci95_normal": [
-              0.0,
-              0.0
-            ],
-            "cp_upper_95": 31199.8816001667
-          },
-          "audits_resolved": "0/13",
+          "audits_resolved": "0/10",
           "ht_from_db_feedback": null,
-          "share_of_simulated_runs_with_this_estimate": 0.8566
+          "share_of_simulated_runs_with_this_estimate": 0.0081
         }
       ]
     },
     "zenodo_v7": {
       "dataset": "zenodo_v7",
-      "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+      "model_id": "zenodo_v7-lgbm-20261223T232917Z",
       "split": "test",
       "sampler": {
         "base_rate": 0.002,
         "near_miss_rate": 0.05,
-        "near_miss_threshold": 9.730557442053954e-06
+        "near_miss_threshold": 9.730557442053973e-06
       },
       "workload": {
         "val": {
           "split": "val",
-          "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+          "model_id": "zenodo_v7-lgbm-20261223T232917Z",
           "n_window": 12826,
           "n_allow": 12788,
           "n_base": 12696,
           "n_near_miss": 92,
           "base_rate": 0.002,
           "near_miss_rate": 0.05,
-          "near_miss_threshold": 9.730557442053954e-06,
-          "t_review": 3.892222976821582e-05,
+          "near_miss_threshold": 9.730557442053973e-06,
+          "t_review": 3.892222976821589e-05,
           "expected_audits": 29.992000000000004,
           "expected_audits_sd": 5.450799574374387,
           "true_missed": 0,
@@ -882,15 +882,15 @@
         },
         "test": {
           "split": "test",
-          "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+          "model_id": "zenodo_v7-lgbm-20261223T232917Z",
           "n_window": 12741,
           "n_allow": 12719,
           "n_base": 12637,
           "n_near_miss": 82,
           "base_rate": 0.002,
           "near_miss_rate": 0.05,
-          "near_miss_threshold": 9.730557442053954e-06,
-          "t_review": 3.892222976821582e-05,
+          "near_miss_threshold": 9.730557442053973e-06,
+          "t_review": 3.892222976821589e-05,
           "expected_audits": 29.37400000000001,
           "expected_audits_sd": 5.396151591643808,
           "true_missed": 0,
@@ -1256,7 +1256,7 @@
       "simulation": {
         "dataset": "zenodo_v7",
         "split": "test",
-        "model_id": "zenodo_v7-lgbm-20261223T164937Z",
+        "model_id": "zenodo_v7-lgbm-20261223T232917Z",
         "n_runs": 10000,
         "run_ids": "audit-sim-00000 .. audit-sim-09999",
         "selection": "sha256(f'{run_id}:{transaction_id}')[:16 hex] / 2**64 < pi: the service's rule, bit-identical",
@@ -1571,7 +1571,7 @@
             "median_share_of_allow_rows": 0.13966495480322527,
             "median_over_true_missed": null
           },
-          "seconds": 4.409058500023093
+          "seconds": 6.324805501999435
         }
       },
       "run_db": null,
@@ -1663,7 +1663,7 @@
       "ci95_width": 304.77282405815635,
       "ci95_width_rel": 20.318188270543757,
       "audits_per_1000": 2.0946248039771787,
-      "cp_upper_if_none_found": 1878.8299776583012,
+      "cp_upper_if_none_found": 1878.829977658301,
       "missed_frauds_for_p50_at_base_rate": 347,
       "missed_frauds_for_p95_at_base_rate": 1497
     },
@@ -2272,12 +2272,12 @@
       "observed": 1.0,
       "ok": true
     },
-    "ulb_replay-20261223T173612-5978d5_same_selection": {
+    "ulb_replay-20261224T010104-4516cb_same_selection": {
       "min": 1.0,
       "observed": 1.0,
       "ok": true
     },
-    "ulb_replay-20261223T173658-5a3142_same_selection": {
+    "ulb_replay-20261224T010235-49aad0_same_selection": {
       "min": 1.0,
       "observed": 1.0,
       "ok": true
@@ -2296,9 +2296,9 @@
   },
   "ok": true,
   "figures": [
-    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/realtime_audit_power.png",
-    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/realtime_audit_simulation.png"
+    "reports/figures/realtime_audit_power.png",
+    "reports/figures/realtime_audit_simulation.png"
   ],
-  "seconds": 29.98009774996899,
-  "path": "/Users/tul/Documents/university/third-year/fraud_detection/reports/metrics/audit_sampling.json"
+  "seconds": 42.54167751000023,
+  "path": "reports/metrics/audit_sampling.json"
 }

@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from lightgbm.basic import LightGBMError
+
 from fraudrt.features import features_from_raw, raw_rows
 from fraudrt.modeling.artifact import list_artifacts, load_artifact
 from fraudrt.modeling.calibration import Platt
@@ -30,6 +32,8 @@ from fraudrt.serving.ood import OodGuard
 log = logging.getLogger(__name__)
 
 P_TOLERANCE = 1e-12
+# What a damaged artifact directory raises while it is read (invalid JSON is a ValueError).
+BROKEN_ARTIFACT = (AssertionError, AttributeError, KeyError, TypeError, ValueError, OSError, LightGBMError)
 
 
 class ModelNotFound(NotFoundError):
@@ -155,12 +159,15 @@ class ModelRegistry:
             art = load_artifact(ref, self.models_dir)
         except FileNotFoundError as exc:
             raise ModelNotFound(str(exc)) from exc
-        except AssertionError as exc:
-            raise SelftestError(f"invalid artifact {ref!r}: {exc}") from exc
+        except BROKEN_ARTIFACT as exc:
+            raise SelftestError(f"invalid artifact {str(ref)!r}: {exc!r}") from exc
         cached = self._loaded.get(art.model_id)
         if cached is not None and cached.path == Path(art.path):
             return cached
-        model = build_loaded_model(art, self.audit_cfg)
+        try:
+            model = build_loaded_model(art, self.audit_cfg)
+        except BROKEN_ARTIFACT as exc:  # e.g. selftest rows without inputs
+            raise SelftestError(f"invalid artifact {str(ref)!r}: {exc!r}") from exc
         self._loaded[model.model_id] = model
         log.info("loaded model %s (%s, %d trees)", model.model_id, model.dataset, model.booster.num_trees())
         return model

@@ -160,7 +160,7 @@ def cmd_replay(args: argparse.Namespace, cfg: Config) -> int:
 async def _replay(args: argparse.Namespace, cfg: Config, source, speed: float) -> int:
     import httpx
 
-    from fraudrt.replay.engine import replay_label
+    from fraudrt.replay.engine import replay_label, run_mismatch
     from fraudrt.replay.record import format_progress
     from fraudrt.replay.remote import RemoteError, current_remote_run, http_replay, open_remote_run
 
@@ -172,9 +172,13 @@ async def _replay(args: argparse.Namespace, cfg: Config, source, speed: float) -
             health.raise_for_status()
             if args.run == "new":
                 label = replay_label(source.dataset, source.split, source.day, source.start, source.limit, speed)
-                run = await open_remote_run(client, dataset=source.dataset, split=source.split, speed=speed, label=label)
+                run = await open_remote_run(client, dataset=source.dataset, split=source.split, speed=speed, label=label,
+                                            day=source.day)
             else:
                 run = await current_remote_run(client)
+                mismatch = run_mismatch(run, source)
+                if mismatch:
+                    raise RemoteError(mismatch)
             models = (await client.get("/v1/models")).json()
         except (httpx.HTTPError, RemoteError) as exc:
             print(f"error: cannot use the server at {url}: {exc}", file=sys.stderr)
@@ -226,6 +230,7 @@ def _print_replay_summary(engine, st: dict) -> None:
 def cmd_record_run(args: argparse.Namespace, cfg: Config) -> int:
     """``fraudrt record-run``: in-process server + HTTP replay -> run JSON."""
     from fraudrt.replay.record import record_run
+    from fraudrt.replay.report import parity_problems, recorded_rows
 
     ds = canonical_dataset(args.dataset)
     speed = args.speed if args.speed is not None else math.inf
@@ -240,8 +245,9 @@ def cmd_record_run(args: argparse.Namespace, cfg: Config) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     _print_record_summary(report)
-    counts, parity = report["counts"], report["parity"]
-    ok = counts["writer_flushed"] and parity["bit_exact"] and counts["statuses"].get("200", 0) == counts["total"]
+    counts = report["counts"]
+    problems = parity_problems(report["parity"], recorded_rows(report))
+    ok = counts["writer_flushed"] and not problems and counts["statuses"].get("200", 0) == counts["total"]
     return 0 if ok else 1
 
 
@@ -262,8 +268,10 @@ def _print_record_summary(rep: dict) -> None:
     tp = rep["throughput"]
     print(f"throughput {tp['tps'] or 0:.0f} tx/s over {tp['wall_s']:.1f} s (effective speed {tp['effective_speed'] or 0:.0f}x)")
     a = rep["audit"]
-    print(f"audit: HT estimate of missed frauds {a['ht_estimate_missed_frauds']} (se {a['ht_se']}) from "
-          f"{a['n_audited']} audits; true missed count {a['true_missed_frauds']}")
+    est = a["ht_estimate_missed_frauds"]  # None while audits are pending
+    ht = "pending" if est is None else f"{est:g} (se {a['ht_se']:.1f})"
+    print(f"audit: HT estimate of missed frauds {ht} from {a['n_resolved']}/{a['n_audited']} resolved audits; "
+          f"true missed count {a['true_missed_frauds']}")
     p = rep["parity"]
     print(f"online = offline: n {p['n']:,}, max |diff| raw {p['max_abs_diff_raw_score']}, risk {p['max_abs_diff_risk']}, "
           f"bit exact {p['bit_exact']}, decision agreement {p['decision_agreement']}")
@@ -277,17 +285,21 @@ def _print_record_summary(rep: dict) -> None:
 # --------------------------------------------------------------------------------- report-run
 def cmd_report_run(args: argparse.Namespace, cfg: Config) -> int:
     """``fraudrt report-run``: latency vs the logged number; ``--check-offline`` parity."""
-    from fraudrt.replay.report import latency_comparison, logged_response_time, offline_parity, single_latency_from_db
+    from fraudrt.replay.report import (
+        latency_comparison, logged_response_time, offline_parity, parity_problems, recorded_rows, single_latency_from_db,
+    )
 
     run_json = Path(args.run_json) if args.run_json else Path(cfg.paths.metrics) / "run_ulb.json"
     run: dict = json.loads(run_json.read_text()) if run_json.is_file() else {}
-    db = Path(args.db) if args.db else Path(run["db"]) if run.get("db") else Path(cfg.paths.db).parent / "run_ulb.sqlite"
+    db = Path(args.db) if args.db else _recorded_db(run, cfg)
+    if args.db and not args.run_json and db.resolve() != _recorded_db(run, cfg).resolve():
+        run = {}  # the default run JSON describes another DB than the one asked for
     have_run = bool(run) or db.is_file()
     if not have_run and not args.audit_analysis:
         print(f"error: neither {run_json} nor {db} exists; run `fraudrt record-run --dataset ulb --split test "
               "--speed max --oracle` first", file=sys.stderr)
         return 2
-    out: dict = {"run_json": str(run_json) if run_json.is_file() else None, "db": str(db) if db.is_file() else None,
+    out: dict = {"run_json": str(run_json) if run else None, "db": str(db) if db.is_file() else None,
                  "run_id": run.get("run_id")}
     logged: dict = {}
     if have_run:
@@ -301,6 +313,7 @@ def cmd_report_run(args: argparse.Namespace, cfg: Config) -> int:
             print(f"error: {db} not found", file=sys.stderr)
             return 2
         out["parity"] = offline_parity(db, cfg)
+        out["parity"]["problems"] = parity_problems(out["parity"], recorded_rows(run))
     audit_ok = True
     if args.audit_analysis:
         doc = _audit_analysis(args, cfg, run, db)
@@ -317,11 +330,17 @@ def cmd_report_run(args: argparse.Namespace, cfg: Config) -> int:
             _print_report(out, logged)
         if args.audit_analysis:
             _print_audit(doc)
-    if args.check_offline:
-        p = out["parity"]
-        if not (p["bit_exact"] and p["decision_agreement"] == 1.0 and p["missing_in_dataset"] == 0):
-            return 1
+    if args.check_offline and out["parity"]["problems"]:
+        return 1
     return 0 if audit_ok else 1
+
+
+def _recorded_db(run: dict, cfg: Config) -> Path:
+    """The run JSON's DB, else ``var/run_<ds>.sqlite`` (a run JSON committed from another checkout or machine)."""
+    from fraudrt.replay.record import run_db_path
+
+    db = cfg.resolve(run["db"]) if run.get("db") else None
+    return db if db is not None and db.is_file() else run_db_path(cfg, run.get("dataset") or "ulb")
 
 
 def _audit_analysis(args: argparse.Namespace, cfg: Config, run: dict, db: Path) -> dict | None:
@@ -341,7 +360,7 @@ def _audit_analysis(args: argparse.Namespace, cfg: Config, run: dict, db: Path) 
         print(f"error: {exc}", file=sys.stderr)
         return None
     path = Path(args.audit_out) if args.audit_out else Path(cfg.paths.metrics) / "audit_sampling.json"
-    doc["path"] = str(path)
+    doc["path"] = cfg.rel(path)
     dump_json(doc, path)
     print(f"wrote {path}", file=stream, flush=True)
     return doc
@@ -394,14 +413,23 @@ def _print_report(out: dict, logged: dict) -> None:
         for run in p["runs"].values():
             print(f"  run {run['run_id']} ({run['dataset']}, {run['model_id']}): n {run['n']:,}  max |diff| raw_score "
                   f"{run['max_abs_diff_raw_score']!r}  risk {run['max_abs_diff_risk']!r}  bit exact {run['bit_exact']}  "
-                  f"decision agreement {run['decision_agreement']}  OOD flags agreement {run['ood_flags_agreement']}  "
+                  f"decision agreement {run['decision_agreement']}  model decision "
+                  f"{run['model_decision_agreement']}  OOD flags agreement {run['ood_flags_agreement']}  "
                   f"missing {run['missing_in_dataset']}")
-        verdict = "OK" if p["bit_exact"] and p["decision_agreement"] == 1.0 else "MISMATCH"
+        verdict = "MISMATCH" if p["problems"] else "OK"
         print(f"  overall: max |diff| raw_score {p['max_abs_diff_raw_score']!r}, risk {p['max_abs_diff_risk']!r}, "
               f"decision agreement {p['decision_agreement']}: {verdict}")
+        for line in p["problems"]:
+            print(f"  - {line}")
 
 
 # ----------------------------------------------------------------------------------- loadtest
+def loadtest_ok(result: dict) -> bool:
+    """Every request was answered, and with 200."""
+    n = result["requests"]
+    return n > 0 and result["statuses"].get("200", 0) == n and not result["transport_errors"]
+
+
 def cmd_loadtest(args: argparse.Namespace, cfg: Config) -> int:
     """``fraudrt loadtest``."""
     import asyncio
@@ -445,4 +473,4 @@ async def _loadtest(args: argparse.Namespace, cfg: Config) -> int:
     if args.out:
         dump_json(clean_json(result), args.out)
         print(f"wrote {args.out}")
-    return 0 if result["statuses"].get("200", 0) == result["requests"] and result["requests"] else 1
+    return 0 if loadtest_ok(result) else 1

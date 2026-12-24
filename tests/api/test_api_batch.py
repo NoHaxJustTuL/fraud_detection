@@ -85,3 +85,12 @@ def test_batch_amortized_time_is_small(client, post, make_tx):
     assert len(set(per_tx)) == 1, "every item carries the batch's amortized time"
     assert per_tx[0] * 200 <= out["service_time_ms"] + 1e-9
     assert float(np.median(per_tx)) < 1.0
+
+
+def test_batch_time_is_spread_over_cached_and_rejected_items_too(client, post, make_tx, monitor):
+    old = [make_tx(i) for i in range(98)]
+    post("/v1/score/batch", {"items": old})
+    out = post("/v1/score/batch", {"items": [*old, {"transaction_id": "bad"}, make_tx(98)]}).json()
+    new = out["results"][-1]["body"]
+    assert new["cached"] is False and 0 < new["service_time_ms"] * 100 <= out["service_time_ms"] + 1e-9
+    assert monitor.observations[-1]["service_ms_total"] == new["service_time_ms"]  # one new row: one share

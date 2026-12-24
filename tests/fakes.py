@@ -73,6 +73,9 @@ class RecordingWriter:
     def start(self) -> None:
         self.started = True
 
+    def accepts(self, n_ops: int) -> bool:
+        return self.accepting
+
     def _check(self, table: str, row: dict, op: str) -> None:
         if table not in TABLE_COLUMNS:
             raise AssertionError(f"unknown table {table!r}")

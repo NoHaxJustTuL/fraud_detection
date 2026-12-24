@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import itertools
 import math
 
+import httpx
 import numpy as np
 from fakes import RecordingHub, RecordingMonitor, RecordingWriter
 
+from fraudrt.commands.replay import loadtest_ok
 from fraudrt.replay.loadtest import unique_payload, run_loadtest
 from fraudrt.replay.report import LOGGED_LABEL, dist, latency_comparison
 from fraudrt.serving.schemas import TX_ID_PATTERN
@@ -28,6 +31,23 @@ def test_loadtest_scores_fresh_ids(tmp_config, make_tx):
     rows = writer.rows("scored_tx")
     assert len(rows) == result["requests"] and len({r["transaction_id"] for r in rows}) == len(rows)  # every request scored
     assert result["service_time_ms"]["p50"] <= result["client_ms"]["p50"]
+
+
+def test_transport_errors_fail_the_loadtest():
+    n = itertools.count()
+
+    def flaky(request: httpx.Request) -> httpx.Response:
+        if next(n) % 3 == 0:
+            raise httpx.ReadError("reset", request=request)
+        return httpx.Response(200, json={"service_time_ms": 0.1})
+
+    async def run(handler) -> dict:
+        async with httpx.AsyncClient(base_url="http://t", transport=httpx.MockTransport(handler)) as c:
+            return await run_loadtest([{"transaction_id": "a"}], client=c, concurrency=2, duration_s=0.05)
+
+    bad = asyncio.run(run(flaky))
+    assert bad["statuses"] == {"200": bad["requests"]} and bad["transport_errors"] and not loadtest_ok(bad)
+    assert loadtest_ok(asyncio.run(run(lambda r: httpx.Response(200, json={"service_time_ms": 0.1}))))
 
 
 def test_unique_payload_ids_stay_valid():

@@ -252,6 +252,7 @@ textarea { width: 100%; resize: vertical; }
   padding: 5px 12px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px;
 }
 .tabs [role="tab"][aria-selected="true"] { background: var(--panel); box-shadow: var(--shadow); color: var(--ink); }
+.queue-held { flex: 1; min-width: 0; }
 .queue-panel { flex: 1; min-height: 0; overflow: auto; margin: 0 -4px; padding: 0 4px; }
 .alert-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .alert-row {

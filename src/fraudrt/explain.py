@@ -16,6 +16,13 @@ from fraudrt.features import FEATURE_ORDER, RAW_INPUTS
 # feature name -> raw input it is computed from (only log1p_amount differs)
 FEATURE_TO_RAW = {f: ("amount" if f == "log1p_amount" else f) for f in FEATURE_ORDER}
 
+# Quantile levels stored in metadata["reasons"]: 5-point steps, finer in the tails. With linear interpolation
+# between them, the stated percentages of flagged rows stay within 1 point of the exact share.
+REASON_LEVELS: tuple[float, ...] = (
+    0.0, 0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5,
+    0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.975, 0.99, 0.995, 0.999, 1.0,
+)
+
 
 def contributions(booster: Any, X: np.ndarray) -> np.ndarray:
     """(n, 30) SHAP contributions in raw-margin units; column 29 is the bias."""
@@ -36,15 +43,21 @@ def percentile_of(value: float, levels: list[float], values: list[float]) -> flo
     return float(np.interp(value, uq, ul))
 
 
-def phrase(name: str, value: float, pct: float) -> str:
-    if pct <= 0.0:
+def phrase(name: str, value: float, pct: float, lo: float, hi: float) -> str:
+    """``lo`` / ``hi`` are the legitimate training minimum and maximum: "every" needs a value strictly outside
+    them, and inside them the percentage is capped at 99.9 (never "100.0%")."""
+    if value < lo:
         rel = "lower than every legitimate training transaction"
-    elif pct >= 1.0:
+    elif value > hi:
         rel = "higher than every legitimate training transaction"
+    elif value == lo:
+        rel = "equal to the lowest legitimate training value"
+    elif value == hi:
+        rel = "equal to the highest legitimate training value"
     elif pct < 0.5:
-        rel = f"lower than {100 * (1 - pct):.1f}% of legitimate transactions"
+        rel = f"lower than {min(100 * (1 - pct), 99.9):.1f}% of legitimate transactions"
     else:
-        rel = f"higher than {100 * pct:.1f}% of legitimate transactions"
+        rel = f"higher than {min(100 * pct, 99.9):.1f}% of legitimate transactions"
     return f"{name} = {value:.4g}, {rel}"
 
 
@@ -60,14 +73,15 @@ def top_reasons(contrib_row: np.ndarray, raw_row: np.ndarray, reasons_ref: dict,
             break
         rname = FEATURE_TO_RAW[FEATURE_ORDER[j]]
         value = float(raw[RAW_INPUTS.index(rname)])
-        pct = percentile_of(value, levels, reasons_ref["values"][rname])
+        quantiles = reasons_ref["values"][rname]
+        pct = percentile_of(value, levels, quantiles)
         out.append(
             {
                 "feature": rname,
                 "value": value,
                 "contribution": float(c[j]),
                 "percentile": pct,
-                "text": phrase(rname, value, pct),
+                "text": phrase(rname, value, pct, quantiles[0], quantiles[-1]),
             }
         )
     return out

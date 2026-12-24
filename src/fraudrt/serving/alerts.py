@@ -43,6 +43,7 @@ ACTORS = frozenset({ACTOR_HUMAN, ACTOR_ORACLE})
 SOURCE_ALERT_REVIEW, SOURCE_AUDIT = "ALERT_REVIEW", "AUDIT"
 QUEUES: tuple[str, ...] = ("open", "audit", "resolved")
 SNAPSHOT_RESOLVED = 50
+RESOLVE_OPS = 4  # most writer ops of one change: implicit ACK event + event + feedback + alerts update
 
 ALERT_KEYS: tuple[str, ...] = (
     "alert_id", "run_id", "transaction_id", "kind", "state", "decision", "risk", "amount", "event_time",
@@ -312,7 +313,7 @@ class AlertManager:
 
     # ------------------------------------------------------------------------------- helpers
     def _require_writer(self) -> None:
-        if not self.writer.accepting:
+        if not self.writer.accepts(RESOLVE_OPS):
             raise ServiceUnavailable("db writer not accepting; alert not changed")
 
     @staticmethod

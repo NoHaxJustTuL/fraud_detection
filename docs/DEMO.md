@@ -9,7 +9,8 @@ There are two ways to run it:
 - **Scripted.** `make demo` (= `scripts/demo.sh`) runs steps 2-6 against its own server, on a free port with
   a scratch DB in a temp dir, and stops the server on exit. In a terminal it pauses before each step: Enter
   continues, and so does a 120 s timeout. With `DEMO_PAUSE=0`, or without a terminal, it runs straight
-  through in about 2 minutes. `DEMO_OPEN=1` also opens the dashboard in the browser.
+  through in about 2 minutes. `DEMO_OPEN=1` also opens the dashboard in the browser
+  (`open` on macOS, `xdg-open` on Linux).
 
 ## Before the demo
 
@@ -42,6 +43,13 @@ There are two ways to run it:
 | 6 | 3:30-4:15 | Single-request latency vs the logged 372 ms | `fraudrt report-run` |
 | 7 | 4:15-5:00 | Limitations slide | README → Limitations |
 
+**Step 2, working in the alert queue.** While the pointer is over the alert list, or a control in it has the keyboard
+focus, the rows stay in place and new alerts are only counted ("N new · held while you are in the list"). Move out of
+the list to show them.
+
+**One replay at a time.** Don't press the dashboard's **Start** while a `fraudrt replay` from terminal 2 is running. It
+opens a new run, and the command-line replay then stops with an error (exit 1).
+
 **Step 3 fallback** (if the hot swap fails): Ctrl-C terminal 1, then restart with the ULB model and replay
 Zenodo into it.
 
@@ -69,10 +77,11 @@ What to point at:
   error. The input is never echoed back.
 - **The OOD response.** `"decision": "REVIEW"` while `"model_decision": "ALLOW"`, with
   `"ood": {"flags": ["RANGE", "ZERO_PADDED"]}` and an alert of kind `OOD`.
-- **The BLOCK response.** Its three reason chips read like "v14 = -14.27, lower than 100.0% of legitimate
+- **The BLOCK response.** Its three reason chips read like "v14 = -14.27, lower than 99.9% of legitimate
   transactions".
 
-**After the demo**, show that the clicks were recorded. The DB can be read while the server runs:
+**After the demo**, show that the clicks were recorded. The DB can be read while the server runs. The `sqlite3`
+command comes with macOS; on Linux install it first, or use only the second command:
 
 ```bash
 sqlite3 -readonly -header -column /tmp/fraudrt-demo.sqlite \

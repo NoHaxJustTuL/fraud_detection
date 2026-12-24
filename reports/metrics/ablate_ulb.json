@@ -1,7 +1,7 @@
 {
   "dataset": "ulb",
-  "model_id": "ulb-lgbm-20261223T164915Z",
-  "generated_at": 1798047289.726961,
+  "model_id": "ulb-lgbm-20261223T233354Z",
+  "generated_at": 1798073885.6281183,
   "label": "POST-HOC STRESS TESTS: every variant is trained on the train split with the frozen configuration (LightGBM grid choice and k rounds; LR choice from baseline_lr.json) and evaluated on the TEST split, as in planning. They probe the data and the pipeline; they did not choose anything and do not feed back into the frozen artifacts.",
   "suite": "full",
   "plan": {
@@ -336,7 +336,7 @@
         0.6318871403693503,
         0.8585298991640806
       ],
-      "seconds": 6.2240470420219935
+      "seconds": 517.7167704390004
     },
     {
       "family": "label_flip",
@@ -376,7 +376,7 @@
         "ci_excludes_0": true
       },
       "flipped": 72,
-      "seconds": 5.857598333968781
+      "seconds": 522.0941685930002
     },
     {
       "family": "label_flip",
@@ -416,7 +416,7 @@
         "ci_excludes_0": true
       },
       "flipped": 72,
-      "seconds": 5.992883166996762
+      "seconds": 514.0735694579998
     },
     {
       "family": "label_flip",
@@ -456,7 +456,7 @@
         "ci_excludes_0": true
       },
       "flipped": 72,
-      "seconds": 6.420005041989498
+      "seconds": 521.4496512610003
     },
     {
       "family": "label_flip",
@@ -496,7 +496,7 @@
         "ci_excludes_0": true
       },
       "flipped": 180,
-      "seconds": 5.36144345800858
+      "seconds": 508.3902497319996
     },
     {
       "family": "label_flip",
@@ -536,7 +536,7 @@
         "ci_excludes_0": true
       },
       "flipped": 180,
-      "seconds": 5.668668041005731
+      "seconds": 461.41333753100025
     },
     {
       "family": "label_flip",
@@ -576,7 +576,7 @@
         "ci_excludes_0": true
       },
       "flipped": 180,
-      "seconds": 6.15877358301077
+      "seconds": 461.40776942199955
     },
     {
       "family": "is_unbalance",
@@ -610,7 +610,7 @@
         "ci_excludes_0": true
       },
       "note": "AP of an is_unbalance model depends strongly on the round count (see lgbm_pr_auc_by_rounds); the frozen k was chosen for the unweighted model",
-      "seconds": 6.66385758301476
+      "seconds": 483.8690899409994
     },
     {
       "family": "hour",
@@ -650,7 +650,7 @@
         "ci_excludes_0": false
       },
       "note": "planning looked at the ULB test window in this check",
-      "seconds": 5.646927249967121
+      "seconds": 402.24996083299993
     },
     {
       "family": "smote",
@@ -690,7 +690,7 @@
         "ci_excludes_0": false
       },
       "synthetic_rows": 166902,
-      "seconds": 9.114712000009604
+      "seconds": 418.52797871300027
     }
   ],
   "summary": {
@@ -842,7 +842,7 @@
     }
   },
   "figures": [
-    "/Users/tul/Documents/university/third-year/fraud_detection/reports/figures/ablate_ulb_summary.png"
+    "reports/figures/ablate_ulb_summary.png"
   ],
-  "seconds": 64.30167408304987
+  "seconds": 4813.611811925
 }

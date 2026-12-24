@@ -6,9 +6,10 @@ position, so event time is continuous across them:
 
 * **pause / resume**: event time freezes while paused and continues from the same point;
 * **set_speed**: takes effect immediately (also while paused);
-* **gap skipping**: when the next transaction is more than ``max_idle_s`` wall seconds away, the clock jumps
-  forward to it (``skip_to``), so long idle gaps (ULB nights, sparse days) do not stall a demo. Skipped event
-  seconds are counted;
+* **gap skipping**: when the next transaction is more than ``max_idle_s`` wall seconds away *and* the hole is an
+  idle one (more than ``min_gap_event_s`` event seconds), the clock jumps forward to it (``skip_to``), so a hole
+  in the data does not stall a demo. Ordinary spacing is never skipped, however slow the replay (Zenodo's mean
+  spacing is 47 s: a 1x replay really runs at 1x). Skipped event seconds are counted;
 * **max speed** (``speed=math.inf``, CLI only): nothing waits; event time is the last released transaction;
 * **lag**: how far (wall seconds) the sender is behind the schedule, ``wall_now - due_wall(event_time)``.
 
@@ -23,7 +24,8 @@ import math
 import time
 from typing import Callable
 
-MAX_IDLE_WALL_S = 2.0  # skip gaps longer than this (wall seconds at the current speed)
+MAX_IDLE_WALL_S = 2.0  # skip gaps longer than this (wall seconds at the current speed) ...
+MIN_GAP_EVENT_S = 600.0  # ... that are idle: longer than any ordinary spacing in the data (event seconds)
 _POLL_S = 0.25  # upper bound on one sleep, so schedule changes from other threads are noticed
 
 
@@ -48,6 +50,7 @@ class ReplayClock:
         speed: float,
         *,
         max_idle_s: float = MAX_IDLE_WALL_S,
+        min_gap_event_s: float = MIN_GAP_EVENT_S,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         if not (speed > 0):
@@ -55,6 +58,7 @@ class ReplayClock:
         self._now = clock
         self.speed = float(speed)
         self.max_idle_s = float(max_idle_s)
+        self.min_gap_event_s = float(min_gap_event_s)
         self._anchor_wall = clock()
         self._anchor_event = float(start_event)
         self._released = float(start_event)  # event time of the last released (sent) transaction
@@ -165,7 +169,7 @@ class ReplayClock:
             wait = self.due_in(event_time)
             if wait <= 0:
                 return True
-            if wait > self.max_idle_s:
+            if wait > self.max_idle_s and event_time - self.event_now() > self.min_gap_event_s:
                 self.skip_to(event_time)
                 return True
             await self._sleep(min(wait, _POLL_S))

@@ -292,6 +292,19 @@ def test_latency_histograms_single_vs_batch_amortized_vs_http():
     assert counts[np.searchsorted(edges, 0.1, side="right") - 1] == 100
 
 
+def test_latency_samples_sets_what_the_percentiles_cover():
+    m, _ = new_monitor(MonitorConfig(latency_samples=50))
+    for i in range(1, 101):
+        m.observe(p=np.array([0.5]), X=np.zeros((1, 29)), n_alerts=0, n_ood=0, service_ms_total=float(i), batch=False)
+    m.observe(p=np.full(20, 0.5), X=np.zeros((20, 29)), n_alerts=0, n_ood=0, service_ms_total=4.0, batch=True)
+    lat = m.stats()["latency"]
+    single = lat["single"]
+    assert (single["n"], single["n_percentiles"]) == (100, 50)
+    assert single["p50"] == 75.0 and sum(single["hist"]["counts"]) == 100  # the last 50 values are 51..100
+    assert (lat["batch_amortized"]["n"], lat["batch_amortized"]["n_percentiles"]) == (20, 20)  # in transactions
+    assert (lat["http"]["n"], lat["http"]["n_percentiles"], lat["http"]["p50"]) == (0, 0, None)
+
+
 def test_latency_values_outside_the_bins_are_clamped():
     m, _ = new_monitor()
     for ms in (0.0001, 1e6, float("nan")):

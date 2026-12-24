@@ -6,8 +6,10 @@ The report has three parts:
 
 * ``claims``: a 19-row "README claim vs observed" table. Each claim carries the README phrases it rests on
   (``quotes``, checked against both README texts after whitespace normalisation, which gives ``source``),
-  the data versions it was checked on, an ``observed`` sentence with numbers, a computed ``verdict``
-  (CONSISTENT | INCONSISTENT | UNVERIFIABLE) and an ``evidence`` dict with the key numbers.
+  the data files its check reads (``data``), an ``observed`` sentence with numbers, a computed ``verdict``
+  (CONSISTENT | INCONSISTENT | UNVERIFIABLE) and an ``evidence`` dict with the key numbers. A v7-only check
+  also covers v5's January rows (``checks.versions``: same rows, apart from 23 ``risk_level`` labels), but not
+  v5's 432 extra rows.
 * ``checks``: the supporting computations the claims are judged from (v5 == v7 proof, moment profile vs ULB,
   class shifts, univariate AUCs, single-fraud learning curve, incumbent-score R^2, hourly tests, IP counts,
   the 20% stratified ULB split, the not-a-ULB-row checks, labels, response times, ...).
@@ -33,6 +35,7 @@ import numpy as np
 import pandas as pd
 
 from fraudrt.data.loaders import V_COLS, raw_md5s, read_ulb_raw, read_zenodo_raw
+from fraudrt.data.sources import SOURCES, require
 from fraudrt.data.splits import SPLIT_BOUNDS, ULB_EPOCH_ANCHOR
 from fraudrt.features import FEATURE_ORDER, build_features
 
@@ -91,7 +94,7 @@ def read_readmes(raw_dir: str | Path) -> dict[str, str]:
         path = Path(raw_dir) / name
         if not path.is_file():
             raise FileNotFoundError(f"{path} not found; run `fraudrt data download`")
-        out[version] = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        out[version] = require(path, SOURCES[name]).read_text(encoding="utf-8").replace("\r\n", "\n")
     return out
 
 
@@ -550,6 +553,7 @@ def _check_v5_extras(extras: pd.DataFrame, ulb_v: np.ndarray, ulb_amount: np.nda
         "time_value_range": _range(extras["time_value"]),
         "labels": pd.Series(_zenodo_label(extras).astype(int)).value_counts().sort_index().to_dict(),
         "fraud_probability_range": _range(extras["fraud_probability"]),
+        "recommendation_not_block_or_allow": int((~extras["recommendation"].isin(("BLOCK", "ALLOW"))).sum()),
         "recommendation_values": extras["recommendation"].astype(str).value_counts().to_dict(),
         "distinct_ips": ip_summary(extras["ip_address"])["n_unique"] if "ip_address" in extras else None,
         "max_abs_v": float(np.abs(Vx).max()),
@@ -1105,7 +1109,14 @@ def _j_block_rule(c: dict) -> tuple[str, str, dict]:
         f"{a[0]:.2f}-{a[1]:.2f} ({lab['n_allow']:,}); HIGH -> BLOCK {rl['high_block']}/{rl['n_high']}; the cut gives "
         f"BLOCK count = fraud count = {lab['n_block']} with FP = {lab['fp']}, FN = {lab['fn']}"
     )
-    ev = {"violations": viol, "block_p_range": b, "allow_p_range": a, "high_block": rl["high_block"], "n_high": rl["n_high"],
+    x = c["v5_extras"]
+    other = x.get("recommendation_not_block_or_allow", 0)
+    if other:
+        obs += (f". This verdict covers v7 (and v5's January rows) only: {other} of v5's {x['n']} extra rows "
+                f"carry a recommendation that is neither BLOCK nor ALLOW, with fraud_probability up to "
+                f"{x['fraud_probability_range'][1]:.2f}")  # fmt: skip
+    ev = {"v5_extras_not_block_or_allow": other,
+          "violations": viol, "block_p_range": b, "allow_p_range": a, "high_block": rl["high_block"], "n_high": rl["n_high"],
           "n_block": lab["n_block"], "n_fraud": lab["n_fraud"], "fp": lab["fp"], "fn": lab["fn"]}  # fmt: skip
     return _v(ok), obs, ev
 
@@ -1283,7 +1294,7 @@ CLAIMS: tuple[ClaimSpec, ...] = (
               "transaction_id is a unique 8-character hexadecimal identifier",
               ("Unique 8-character hexadecimal identifier", "Duplicate transaction_id values: ZERO (0)",
                "Every row has a unique 8-character hexadecimal transaction identifier."),
-              ("v5", "v7"), _j_transaction_id),
+              ("v7",), _j_transaction_id),
     ClaimSpec("C04", "Column descriptions",
               "time_value ranges 0-172,792: seconds elapsed from the first transaction (ULB convention)",
               ("0 – 172,792", "Seconds elapsed from the first transaction in the dataset",
@@ -1292,12 +1303,12 @@ CLAIMS: tuple[ClaimSpec, ...] = (
     ClaimSpec("C05", "Column descriptions; Descriptive statistics",
               "amount ranges 0.01-25,691.16 USD, median 49.88, mean 134.27, SD 312.84",
               ("0.01 – 25,691.16", "Median: $49.88, Mean: $134.27", "amount 56,962 0.01 25,691.16 134.27 312.84 49.88"),
-              ("v5", "v7"), _j_amount),
+              ("v7",), _j_amount),
     ClaimSpec("C06", "Column descriptions; Usage note 5 (Feature origin)",
               "V1-V28 are PCA-transformed features with the same PCA structure as the ULB benchmark",
               ("28 PCA-transformed features sharing the same schema as the ULB/Kaggle",
                "V1-V28 share the same PCA-transformed structure as the ULB Credit Card Fraud Detection benchmark"),
-              ("v5", "v7"), _j_pca),
+              ("v7",), _j_pca),
     ClaimSpec("C07", "Usage note 5 (Feature origin)",
               "No records were copied or replayed from the ULB dataset; only the schema is compatible",
               ("No records were copied or replayed from the ULB dataset; only the feature schema is compatible",),
@@ -1306,38 +1317,38 @@ CLAIMS: tuple[ClaimSpec, ...] = (
               "Only BLOCK-flagged transactions were manually reviewed; ALLOWs were automatically labelled is_fraud = 0",
               ("Only BLOCK-flagged transactions (fraud_probability > 0.43) were manually reviewed",
                "ALLOW transactions were automatically assigned is_fraud = 0 without individual review"),
-              ("v5", "v7"), _j_verification),
+              ("v7",), _j_verification),
     ClaimSpec("C09", "Usage note 4 (False negative risk)",
               "12 confirmed false negatives (is_fraud = 1 despite ALLOW), fraud_probability 0.30-0.42",
               ("12 confirmed false negatives are included (is_fraud = 1 despite ALLOW recommendation, "
                "fraud_probability in range 0.30-0.42)",),
-              ("v5", "v7"), _j_false_negatives),
+              ("v7",), _j_false_negatives),
     ClaimSpec("C10", "Column descriptions (recommendation); Decision threshold logic",
               "recommendation is BLOCK iff fraud_probability > 0.43 (else ALLOW); HIGH risk is always BLOCK",
               ("BLOCK if prob > 0.43", "ALLOW if prob <= 0.43", "HIGH always = BLOCK."),
-              ("v5", "v7"), _j_block_rule),
+              ("v7",), _j_block_rule),
     ClaimSpec("C11", "Column descriptions (risk_level); Decision threshold logic",
               "risk_level bands: LOW p < 0.30, MEDIUM 0.30-0.43, HIGH p > 0.43",
               ("LOW = prob < 0.30", "MEDIUM = 0.30 to 0.43", "HIGH = prob > 0.43"),
-              ("v5", "v7"), _j_risk_bands),
+              ("v7",), _j_risk_bands),
     ClaimSpec("C12", "Column descriptions; Decision threshold logic",
               "MEDIUM risk is always ALLOW; no MEDIUM-risk transaction is BLOCKed",
               ("MEDIUM always = ALLOW.", "MEDIUM-risk transactions always receive ALLOW.",
                "There are no cases where a MEDIUM-risk transaction is BLOCKed."),
-              ("v5", "v7"), _j_medium),
+              ("v7",), _j_medium),
     ClaimSpec("C13", "Column descriptions; Descriptive statistics",
               "fraud_probability ranges 0.000-1.000 with mean 0.043, SD 0.142, median 0.008",
               ("fraud_probability Float 0.000 – 1.000", "fraud_probability 56,962 0.000 1.000 0.043 0.142 0.008"),
-              ("v5", "v7"), _j_prob_stats),
+              ("v7",), _j_prob_stats),
     ClaimSpec("C14", "Column descriptions; System architecture summary",
               "fraud_probability is the raw sigmoid output of the CNN-LSTM applied to the 30 posted inputs",
               ("Raw sigmoid output from the CNN-LSTM model", "Input : JSON with 30 features (time_value, V1-V28, amount)"),
-              ("v5", "v7"), _j_sigmoid),
+              ("v7",), _j_sigmoid),
     ClaimSpec("C15", "Column descriptions; Descriptive statistics",
               "confidence = |fraud_probability - 0.43| / 0.57 x 100, range 0-100, mean 11.8, SD 19.4, median 4.3",
               ("confidence Float 0.00 – 100.00", "|fraud_probability - 0.43| divided by 0.57 x 100",
                "confidence 56,962 0.00 100.00 11.8 19.4 4.3"),
-              ("v5", "v7"), _j_confidence),
+              ("v7",), _j_confidence),
     ClaimSpec("C16", "Column descriptions; Descriptive statistics (response time percentiles)",
               "response_time_ms: integer 42-893 ms, mean 372, median 371, SD 47; p5 ~48, p25 ~350, p75 ~395, p95 ~450, p99 ~650",
               ("response_time_ms Integer 42 – 893 ms", "Mean: 372 ms Median: 371 ms Std Dev: 47 ms",
@@ -1351,7 +1362,7 @@ CLAIMS: tuple[ClaimSpec, ...] = (
               "IP addresses are anonymised: last octet replaced by 0",
               ("IPv4 (anonymised)", "Source IP address with last octet replaced by 0",
                "IP addresses are partially anonymised (last octet replaced with 0)."),
-              ("v5", "v7"), _j_ip),
+              ("v7",), _j_ip),
     ClaimSpec("C19", "Dataset overview (Nature of deployment)",
               "Rows are live-logged API submissions by members of the public and the authors to a demo interface",
               ("automatically logged by a live cloud-deployed fraud detection system",
@@ -1434,16 +1445,11 @@ def run_audit(
     if figures:
         fig_dir = Path(figures_dir) if figures_dir is not None else Path(cfg.paths.figures)
         written = write_figures(report, fig_dir)
-        report["figures"] = [_rel(p, cfg.root) for p in written]
+        report["figures"] = [cfg.rel(p) for p in written]
     report["meta"]["runtime_s"] = round(time.perf_counter() - t0, 2)
     dump_json(report, out_path)
     log.info("wrote %s", out_path)
     return report
-
-
-def _rel(path: Path, root: Path) -> str:
-    p = Path(path).resolve()
-    return str(p.relative_to(Path(root).resolve())) if p.is_relative_to(Path(root).resolve()) else str(p)
 
 
 def claims_table(report: Mapping[str, Any]) -> pd.DataFrame:
